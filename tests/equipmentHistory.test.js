@@ -177,7 +177,7 @@ describe("Epic 5 - Equipment History", () => {
     expect(res.status).toHaveBeenCalledWith(404);
 
     expect(res.json).toHaveBeenCalledWith({
-      message: "Equipment not found.",
+      error: "Equipment not found.",
     });
   });
 
@@ -213,7 +213,7 @@ describe("Epic 5 - Equipment History", () => {
     expect(res.status).toHaveBeenCalledWith(500);
 
     expect(res.json).toHaveBeenCalledWith({
-      message: "An internal server error occurred.",
+      error: "An internal server error occurred.",
     });
 
     consoleSpy.mockRestore();

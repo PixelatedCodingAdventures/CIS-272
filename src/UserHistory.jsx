@@ -1,8 +1,9 @@
 import React, {useState} from 'react';
 
-
 const UserHistory = () => {
 
+    
+    const [message, setMessage] = useState(null)
     const [loans, setLoans] = useState([])
     const [equipment, setEquipment] = useState([])
     const [submitted, setSubmitted ] = useState(false)
@@ -40,12 +41,19 @@ const UserHistory = () => {
   
       const handleSubmit = async (e) => {
           e.preventDefault();
+          const freshID = formData.borrower_id
           setSubmitted(true)
+          setMessage("Loading...")
+
           setEquipment([])
           setLoans([])
+          
+          
+          
+          
           try {
               const API_URL = 'http://localhost:3000'
-              const response1 = await fetch(`${API_URL}/loans/borrower/history/${formData.borrower_id}`, {
+              const response1 = await fetch(`${API_URL}/loans/borrower/history/${freshID}`, {
                   method: "GET",
                   credentials: "include",
                   headers: {
@@ -54,7 +62,8 @@ const UserHistory = () => {
               })
               const data1 = await response1.json();
               if(!response1.ok) {
-                  throw new Error(data1.message || "Failed to grab data.");   
+                  throw new Error(data1.error || "Failed to grab data.");
+                  
               }
               const response2 = await fetch(`${API_URL}/equipment`, {
                   method: "GET",
@@ -65,13 +74,25 @@ const UserHistory = () => {
               })
               const data2 = await response2.json();
               if(!response2.ok) {
-                  throw new Error(data2.message || "Failed to grab data.");   
+                  throw new Error(data2.error || "Failed to grab data.");   
               }
+            
               setLoans(data1)
               setEquipment(data2)
+              
+              
+              if (data1.length === 0) {
+                setMessage("User does not have any loan history.")
+              } else {
+                setMessage(null)
+              }
+            
+        
           } catch (error) {   
-              console.log(error)
-          }   
+              console.error(error)
+              setMessage(error.message)
+          }  
+        
       }
       const sortedLoans = [...loans].sort((a, b) => {
         return b.checkout_date - a.checkout_date
@@ -89,11 +110,13 @@ const UserHistory = () => {
                   <button type="submit">Check</button>
               </form>
               
-              {submitted && (
+              <div>
+                {message ? (
+                    <p>{message}</p>
+                ) : (
                 <div>
-                    {sortedLoans.length === 0 ? (
-                        <p>User ID provided does not have a history.</p>
-                    ) : (
+              {submitted && (
+                    
                     <table
           border="1"
           cellPadding="10"
@@ -132,9 +155,11 @@ const UserHistory = () => {
           </tbody>
           
         </table>
+        
         )}
                 </div>
-              )}
+                )}
+            </div>
           </div>
       )
 };

@@ -1,9 +1,9 @@
 import React, {useState} from 'react';
 
 const ActiveUserLoans = () => {
-    const [loans, setLoans] = useState([])
-  const [equipment, setEquipment] = useState([])
-      
+      const [loans, setLoans] = useState([])
+      const [equipment, setEquipment] = useState([])
+      const [message, setMessage] = useState(null)
       const [submitted, setSubmitted ] = useState(false)
       const [formData, setFormData] = useState({
                 borrower_id: 0
@@ -38,14 +38,16 @@ const ActiveUserLoans = () => {
     
         const handleSubmit = async (e) => {
             e.preventDefault();
-        
+            const freshID = formData.borrower_id
             setSubmitted(true)
             setEquipment([])
             setLoans([])
+            setMessage("Loading...")
+            
             
             try {
                 const API_URL = 'http://localhost:3000'
-                const response1 = await fetch(`${API_URL}/loans/borrower/${formData.borrower_id}`, {
+                const response1 = await fetch(`${API_URL}/loans/borrower/${freshID}`, {
                     method: "GET",
                     credentials: "include",
                     headers: {
@@ -54,7 +56,7 @@ const ActiveUserLoans = () => {
                 })
                 const data1 = await response1.json();
                 if(!response1.ok) {
-                    throw new Error(data1.message || "Failed to grab data.");   
+                    throw new Error(data1.error || "Failed to grab data.");   
                 }
                 const response2 = await fetch(`${API_URL}/equipment`, {
                     method: "GET",
@@ -65,12 +67,22 @@ const ActiveUserLoans = () => {
                 })
                 const data2 = await response2.json();
                 if(!response2.ok) {
-                    throw new Error(data2.message || "Failed to grab data.");   
+                    throw new Error(data2.error || "Failed to grab data.");   
                 }
+            
+              
                 setEquipment(data2)
                 setLoans(data1)
+
+                 if (data1.length === 0) {
+                setMessage("User does not have any active loans.")
+              } else {
+                setMessage(null)
+              }
+            
             } catch (error) { 
-                console.error(error.message)
+                console.error(error)
+                setMessage(error.message)
             }
               
             
@@ -91,12 +103,12 @@ const ActiveUserLoans = () => {
                     </div>
                     <button type="submit">Check</button>
                 </form>
-                
+                <div>
+                 {message ? (
+                <p>{message}</p>
+              ) : ( <div>
                 {submitted && (
-                  <div>
-                      {sortedLoans.length === 0 ? (
-                          <p>User ID provided does not have any active loans.</p>
-                      ) : (
+                  
                       <table
             border="1"
             cellPadding="10"
@@ -136,7 +148,10 @@ const ActiveUserLoans = () => {
           )}
                   </div>
                 )}
+                </div>
+                
             </div>
+              
         )
 };
 
