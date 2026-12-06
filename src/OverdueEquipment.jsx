@@ -1,5 +1,5 @@
-
 import { useEffect, useState } from "react";
+import { formatDate } from "./utils/dates.mjs";
 
 function OverdueEquipment() {
   const [loans, setLoans] = useState([]);
@@ -10,13 +10,10 @@ function OverdueEquipment() {
   useEffect(() => {
     async function fetchOverdueEquipment() {
       try {
-        const response = await fetch(
-          "http://localhost:3000/loans/overdue",
-          {
-            method: "GET",
-            credentials: "include",
-          }
-        );
+        const response = await fetch("http://localhost:3000/loans/overdue", {
+          method: "GET",
+          credentials: "include",
+        });
 
         if (!response.ok) {
           throw new Error("Failed to load overdue equipment.");
@@ -43,13 +40,6 @@ function OverdueEquipment() {
     return a.days_overdue - b.days_overdue;
   });
 
-  // Display MySQL dates without timezone conversion.
-  const formatDate = (date) => {
-    if (!date) return "N/A";
-
-    return String(date).slice(0, 10);
-  };
-
   if (loading) {
     return <p>Loading overdue equipment...</p>;
   }
@@ -62,9 +52,7 @@ function OverdueEquipment() {
     <div style={{ padding: "20px" }}>
       <h1>Overdue Equipment</h1>
 
-      <p>
-        View equipment that has not been returned by its due date.
-      </p>
+      <p>View equipment that has not been returned by its due date.</p>
 
       <label htmlFor="sortOrder">Sort by: </label>
 
