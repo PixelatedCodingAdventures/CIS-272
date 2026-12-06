@@ -1,5 +1,5 @@
 jest.mock("../db", () => ({
-  query: jest.fn(),
+  execute: jest.fn(),
 }));
 
 const pool = require("../db");
@@ -31,7 +31,7 @@ describe("Epic 5 - Equipment History", () => {
 
   // Helper: mock equipment lookup and history query.
   function mockHistory(loans) {
-    pool.query
+    pool.execute
       .mockResolvedValueOnce([[{ id: 1 }], []])
       .mockResolvedValueOnce([loans, []]);
   }
@@ -166,7 +166,7 @@ describe("Epic 5 - Equipment History", () => {
   });
 
   test("returns 404 when equipment does not exist", async () => {
-    pool.query.mockResolvedValueOnce([[], []]);
+    pool.execute.mockResolvedValueOnce([[], []]);
 
     await getEquipmentHistory(req, res);
 
@@ -182,13 +182,13 @@ describe("Epic 5 - Equipment History", () => {
 
     await getEquipmentHistory(req, res);
 
-    expect(pool.query).toHaveBeenNthCalledWith(
+    expect(pool.execute).toHaveBeenNthCalledWith(
       1,
       expect.stringMatching(/FROM equipment WHERE id = \?/i),
       ["1"],
     );
 
-    expect(pool.query).toHaveBeenNthCalledWith(
+    expect(pool.execute).toHaveBeenNthCalledWith(
       2,
       expect.stringMatching(/WHERE l\.equipment_id = \?/i),
       ["1"],
@@ -196,7 +196,7 @@ describe("Epic 5 - Equipment History", () => {
   });
 
   test("returns 500 when the database query fails", async () => {
-    pool.query.mockRejectedValueOnce(new Error("Database connection failed"));
+    pool.execute.mockRejectedValueOnce(new Error("Database connection failed"));
 
     const consoleSpy = jest
       .spyOn(console, "error")

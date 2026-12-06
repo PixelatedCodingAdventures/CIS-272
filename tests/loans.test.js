@@ -152,7 +152,7 @@ describe("Test for loanControllers.js", () => {
     expect(body).toEqual(expectedData);
   }),
     test("getEquipmentHistory throws 404 when it finds specified equipment id doesnt exist in db", async () => {
-      db.query.mockResolvedValue([[]]);
+      db.execute.mockResolvedValue([[]]);
 
       const req = {
         params: {
@@ -169,7 +169,7 @@ describe("Test for loanControllers.js", () => {
     }));
 
   test("getEquipmentHistory throws 404 when it finds no loan history for specific id", async () => {
-    db.query
+    db.execute
       .mockResolvedValueOnce([
         [
           {
@@ -215,7 +215,7 @@ describe("Test for loanControllers.js", () => {
       },
     ];
 
-    db.query
+    db.execute
       .mockResolvedValueOnce([
         [
           {
@@ -256,7 +256,7 @@ describe("Test for loanControllers.js", () => {
     const body = res.json.mock.calls[0][0];
 
     expect(body).toEqual(expectedData);
-    expect(db.query).toHaveBeenCalledTimes(2);
+    expect(db.execute).toHaveBeenCalledTimes(2);
   });
 
   test("returnEquipment returns 404 for no active loans with specific id", async () => {
@@ -265,7 +265,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query.mockResolvedValueOnce([[]]),
+      execute: jest.fn().mockResolvedValueOnce([[]]),
     });
 
     await db.getConnection();
@@ -293,7 +293,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query.mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 612,
@@ -338,7 +338,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query.mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 612,
@@ -354,7 +354,6 @@ describe("Test for loanControllers.js", () => {
           },
         ],
       ]),
-      execute: jest.fn(),
     });
 
     await db.getConnection();
@@ -406,7 +405,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest.fn().mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 613,
@@ -416,7 +415,6 @@ describe("Test for loanControllers.js", () => {
           },
         ],
       ]),
-      execute: jest.fn(),
     };
 
     db.getConnection = jest.fn().mockResolvedValue(connection);
@@ -465,7 +463,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest.fn().mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 614,
@@ -475,7 +473,6 @@ describe("Test for loanControllers.js", () => {
           },
         ],
       ]),
-      execute: jest.fn(),
     };
 
     db.getConnection = jest.fn().mockResolvedValue(connection);
@@ -520,7 +517,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest.fn().mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 615,
@@ -530,7 +527,6 @@ describe("Test for loanControllers.js", () => {
           },
         ],
       ]),
-      execute: jest.fn(),
     };
 
     db.getConnection = jest.fn().mockResolvedValue(connection);
@@ -578,7 +574,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest.fn().mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 616,
@@ -588,7 +584,6 @@ describe("Test for loanControllers.js", () => {
           },
         ],
       ]),
-      execute: jest.fn(),
     };
 
     db.getConnection = jest.fn().mockResolvedValue(connection);
@@ -611,8 +606,12 @@ describe("Test for loanControllers.js", () => {
       message: "Condition notes must be text.",
     });
 
-    // No equipment or loan records should be updated.
-    expect(connection.execute).not.toHaveBeenCalled();
+    // Only the initial loan lookup should execute.
+    expect(connection.execute).toHaveBeenCalledTimes(1);
+    expect(connection.execute).toHaveBeenCalledWith(
+      expect.stringContaining("SELECT * FROM loans"),
+      [616],
+    );
 
     // Verify the transaction is rolled back and the connection released.
     expect(connection.rollback).toHaveBeenCalledTimes(1);
@@ -626,7 +625,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest.fn().mockResolvedValueOnce([[]]),
+      execute: jest.fn().mockResolvedValueOnce([[]]),
     });
 
     await db.getConnection();
@@ -653,7 +652,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest.fn().mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 19,
@@ -694,7 +693,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest.fn().mockResolvedValueOnce([
+      execute: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 20,
@@ -730,7 +729,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest
+      execute: jest
         .fn()
         .mockResolvedValueOnce([
           [
@@ -774,7 +773,7 @@ describe("Test for loanControllers.js", () => {
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: jest
+      execute: jest
         .fn()
         .mockResolvedValueOnce([
           [
@@ -804,7 +803,6 @@ describe("Test for loanControllers.js", () => {
             },
           ],
         ]),
-      execute: jest.fn(),
     });
 
     await db.getConnection();
@@ -875,7 +873,7 @@ describe("Test for loanControllers.js", () => {
   });
 
   test("getBorrowerActiveLoans throws 404 for no id", async () => {
-    db.query.mockResolvedValue([[]]);
+    db.execute.mockResolvedValue([[]]);
 
     const req = {
       params: {},
@@ -889,7 +887,7 @@ describe("Test for loanControllers.js", () => {
     expect(body).toEqual({ message: "A borrower id is required." });
   });
   test("getBorrowerActiveLoans throws 404 for no active loans found", async () => {
-    db.query.mockResolvedValue([[]]);
+    db.execute.mockResolvedValue([[]]);
 
     const req = {
       params: {
@@ -937,7 +935,7 @@ describe("Test for loanControllers.js", () => {
         return_condition_notes: null,
       },
     ];
-    db.query.mockResolvedValue([mockData]);
+    db.execute.mockResolvedValue([mockData]);
 
     const req = {
       params: {
@@ -953,7 +951,7 @@ describe("Test for loanControllers.js", () => {
     expect(body).toEqual(expectedData);
   });
   test("getBorrowerLoanHistory throws 404 for no id", async () => {
-    db.query.mockResolvedValue([[]]);
+    db.execute.mockResolvedValue([[]]);
 
     const req = {
       params: {},
@@ -967,7 +965,7 @@ describe("Test for loanControllers.js", () => {
     expect(body).toEqual({ message: "A borrower id is required." });
   });
   test("getBorrowerLoanHistory throws 404 for no active loans found", async () => {
-    db.query.mockResolvedValue([[]]);
+    db.execute.mockResolvedValue([[]]);
 
     const req = {
       params: {
@@ -1015,7 +1013,7 @@ describe("Test for loanControllers.js", () => {
         return_condition_notes: null,
       },
     ];
-    db.query.mockResolvedValue([mockData]);
+    db.execute.mockResolvedValue([mockData]);
 
     const req = {
       params: {

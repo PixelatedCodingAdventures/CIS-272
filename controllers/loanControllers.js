@@ -53,7 +53,7 @@ exports.checkoutEquipment = async (req, res) => {
     transactionStarted = true;
 
     // Check equipment availability and lock the row.
-    const [equipmentRows] = await connection.query(
+    const [equipmentRows] = await connection.execute(
       "SELECT * FROM equipment WHERE id = ? FOR UPDATE",
       [equipment_id],
     );
@@ -75,7 +75,7 @@ exports.checkoutEquipment = async (req, res) => {
     }
 
     // Verify borrower exists.
-    const [userRows] = await connection.query(
+    const [userRows] = await connection.execute(
       "SELECT * FROM users WHERE id = ?",
       [borrower_id],
     );
@@ -192,7 +192,7 @@ exports.returnEquipment = async (req, res) => {
     transactionStarted = true;
 
     // Lock the selected active loan to prevent concurrent returns.
-    const [loanRows] = await connection.query(
+    const [loanRows] = await connection.execute(
       "SELECT * FROM loans WHERE id = ? AND return_date IS NULL FOR UPDATE",
       [loanId],
     );
@@ -336,7 +336,7 @@ exports.getEquipmentHistory = async (req, res) => {
   try {
     const equipmentID = req.params.id;
 
-    const [equipment] = await pool.query(
+    const [equipment] = await pool.execute(
       "SELECT id FROM equipment WHERE id = ?",
       [equipmentID],
     );
@@ -347,7 +347,7 @@ exports.getEquipmentHistory = async (req, res) => {
       });
     }
 
-    const [history] = await pool.query(
+    const [history] = await pool.execute(
       `SELECT
           l.id,
           l.equipment_id,
@@ -384,7 +384,7 @@ exports.getBorrowerActiveLoans = async (req, res) => {
     if (!borrower_id) {
       return res.status(404).json({ message: "A borrower id is required." });
     }
-    const [loans] = await pool.query(
+    const [loans] = await pool.execute(
       `SELECT * FROM loans WHERE borrower_id = ? AND active_equipment_id IS NOT NULL`,
       [borrower_id],
     );
@@ -408,7 +408,7 @@ exports.getBorrowerLoanHistory = async (req, res) => {
     if (!borrower_id) {
       return res.status(404).json({ message: "A borrower id is required." });
     }
-    const [loans] = await pool.query(
+    const [loans] = await pool.execute(
       `SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC`,
       [borrower_id],
     );
