@@ -1,7 +1,6 @@
 const mysql = require("mysql2/promise");
 
-
-// process.env.DB_HOST - get the variable DB_HOST from the .env file 
+// process.env.DB_HOST - get the variable DB_HOST from the .env file
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: process.env.DB_PORT || 3306,
@@ -11,7 +10,9 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  multipleStatements: true
+  // Return MySQL dates as strings to prevent automatic timezone conversion.
+  dateStrings: true,
+  multipleStatements: true,
 });
 
 module.exports = pool;
