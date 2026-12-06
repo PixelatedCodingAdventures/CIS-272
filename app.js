@@ -56,16 +56,13 @@ app.use(
 const { authenticate } = require("./middleware/auth");
 const equipmentRouter = require("./routes/equipment");
 const loansRouter = require("./routes/loans");
-const staffRouter = require("./routes/staff");
 const usersRouter = require("./routes/users");
 
 // Register authenticated resource routers.
 app.use("/equipment", authenticate, equipmentRouter);
 app.use("/users", authenticate, usersRouter);
 app.use("/loans", authenticate, loansRouter);
-app.use("/staff", authenticate, staffRouter);
 
-//app.use("/equipment", equipmentRouter);
 app.get("/", (req, res) => {
   res.send("Equipment Checkout API");
 });

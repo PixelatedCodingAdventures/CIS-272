@@ -12,22 +12,6 @@ const {
 
 const { getEquipmentHistory } = require("../controllers/loanControllers");
 
-// Temporary authentication test endpoint.
-router.get("/test", async (req, res) => {
-  console.log(req.session.userId);
-  res.send("test");
-});
-
-// Temporary role authorization test endpoint.
-router.get(
-  "/test2",
-  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
-  async (req, res) => {
-    console.log(req.session.userId);
-    res.send("test2");
-  },
-);
-
 // Retrieve all equipment.
 router.get("/", getEquipment);
 

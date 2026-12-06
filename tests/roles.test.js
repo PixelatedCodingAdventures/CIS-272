@@ -36,7 +36,7 @@ async function as(role, id) {
 describe("Role-based access control", () => {
   test("missing credentials return 401", async () => {
     expect((await request(app).get("/loans/my")).statusCode).toBe(401);
-    expect((await request(app).get("/staff/equipment")).statusCode).toBe(401);
+    expect((await request(app).get("/users")).statusCode).toBe(401);
   });
 
   test("identity headers cannot authenticate a request", async () => {
@@ -70,16 +70,21 @@ describe("Role-based access control", () => {
     expect(sql).toContain("l.return_date IS NULL");
   });
 
-  test("borrower cannot access staff or department features", async () => {
+  test("borrower cannot access staff-only endpoints", async () => {
     const borrower = await as("borrower", 1);
-    expect((await borrower.get("/staff/equipment")).statusCode).toBe(403);
-    expect((await borrower.get("/staff/department")).statusCode).toBe(403);
+
+    expect((await borrower.get("/users")).statusCode).toBe(403);
+    expect((await borrower.get("/loans/active")).statusCode).toBe(403);
+    expect((await borrower.get("/loans/overdue")).statusCode).toBe(403);
   });
 
-  test("lab staff can manage equipment but not department features", async () => {
+  test("lab staff can access staff-only endpoints", async () => {
     const staff = await as("lab_staff", 2);
-    expect((await staff.get("/staff/equipment")).statusCode).toBe(200);
-    expect((await staff.get("/staff/department")).statusCode).toBe(403);
+    pool.execute.mockResolvedValue([[], []]);
+
+    expect((await staff.get("/users")).statusCode).toBe(200);
+    expect((await staff.get("/loans/active")).statusCode).toBe(200);
+    expect((await staff.get("/loans/overdue")).statusCode).toBe(200);
   });
 
   test("lab staff cannot use borrower loan endpoint", async () => {
@@ -87,9 +92,12 @@ describe("Role-based access control", () => {
     expect((await staff.get("/loans/my")).statusCode).toBe(403);
   });
 
-  test("department lead can access equipment and department features", async () => {
+  test("department lead can access staff-only endpoints", async () => {
     const lead = await as("department_lead", 3);
-    expect((await lead.get("/staff/equipment")).statusCode).toBe(200);
-    expect((await lead.get("/staff/department")).statusCode).toBe(200);
+    pool.execute.mockResolvedValue([[], []]);
+
+    expect((await lead.get("/users")).statusCode).toBe(200);
+    expect((await lead.get("/loans/active")).statusCode).toBe(200);
+    expect((await lead.get("/loans/overdue")).statusCode).toBe(200);
   });
 });
