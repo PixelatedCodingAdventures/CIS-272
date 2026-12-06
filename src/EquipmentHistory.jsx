@@ -50,7 +50,7 @@ function EquipmentHistoryPage() {
 
       try {
         const response = await fetch(
-          `${API_URL}/loans/history/${selectedEquipment.id}`,
+          `${API_URL}/equipment/${selectedEquipment.id}/history`,
           {
             credentials: "include",
           },

@@ -58,16 +58,12 @@ const equipmentRouter = require("./routes/equipment");
 const loansRouter = require("./routes/loans");
 const staffRouter = require("./routes/staff");
 const usersRouter = require("./routes/users");
-// Import Rolin's loan routes for equipment checkout, returns, overdue loans, and equipment history.
-const loanRoutes = require("./routes/loanRoutes");
 
+// Register authenticated resource routers.
 app.use("/equipment", authenticate, equipmentRouter);
 app.use("/users", authenticate, usersRouter);
 app.use("/loans", authenticate, loansRouter);
 app.use("/staff", authenticate, staffRouter);
-// Register Rolin's routes without applying authentication to unrelated endpoints.
-// Each route already uses requireRole() to restrict access to authorized staff.
-app.use(loanRoutes);
 
 //app.use("/equipment", equipmentRouter);
 app.get("/", (req, res) => {

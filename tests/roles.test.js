@@ -1,9 +1,7 @@
-
-
 jest.mock("../db", () => ({
   query: jest.fn().mockResolvedValue([[], []]),
   execute: jest.fn(),
-  end: jest.fn()
+  end: jest.fn(),
 }));
 jest.mock("connect-sqlite3", () => (session) => session.MemoryStore);
 jest.mock("bcrypt", () => ({ compare: jest.fn().mockResolvedValue(true) }));
@@ -14,19 +12,22 @@ const pool = require("../db");
 
 async function as(role, id) {
   const agent = request.agent(app);
-  pool.execute.mockResolvedValue([[
-    {
-      id,
-      name: "Test User",
-      email: "user@example.com",
-      password_hash: "hash",
-      role,
-      is_active: 1
-    }
-  ], []]);
+  pool.execute.mockResolvedValue([
+    [
+      {
+        id,
+        name: "Test User",
+        email: "user@example.com",
+        password_hash: "hash",
+        role,
+        is_active: 1,
+      },
+    ],
+    [],
+  ]);
   const login = await agent.post("/login").send({
     email: "user@example.com",
-    password: "password"
+    password: "password",
   });
   expect(login.statusCode).toBe(200);
   return agent;
@@ -54,12 +55,18 @@ describe("Role-based access control", () => {
 
   test("borrower can view own loans, scoped to their id", async () => {
     const borrower = await as("borrower", 7);
+    pool.execute.mockResolvedValue([[], []]);
+
     const res = await borrower.get("/loans/my");
+
     expect(res.statusCode).toBe(200);
-    expect(pool.query.mock.calls.at(-1)[1]).toEqual([7]);
-    const [sql] = pool.query.mock.calls.at(-1);
+
+    const [sql, params] = pool.execute.mock.calls.at(-1);
+
+    expect(params).toEqual([7]);
     expect(sql).toContain("JOIN equipment e ON e.id = l.equipment_id");
     expect(sql).toContain("e.name AS item_name");
+    expect(sql).toContain("l.borrower_id = ?");
     expect(sql).toContain("l.return_date IS NULL");
   });
 

@@ -48,9 +48,8 @@ describe("GET /loans/my", () => {
         status: "overdue",
       },
     ];
-    pool.query.mockResolvedValue([loans, []]);
-
     const borrower = await asBorrower(7);
+    pool.execute.mockResolvedValue([loans, []]);
     const res = await borrower.get("/loans/my");
 
     expect(res.statusCode).toBe(200);
@@ -58,12 +57,14 @@ describe("GET /loans/my", () => {
   });
 
   test("only queries the caller's own loans and excludes returned by default", async () => {
-    pool.query.mockResolvedValue([[], []]);
-
     const borrower = await asBorrower(7);
+    pool.execute.mockResolvedValue([[], []]);
+
     await borrower.get("/loans/my");
 
-    const [sql, params] = pool.query.mock.calls[0];
+    const [sql, params] = pool.execute.mock.calls.find(([sql]) =>
+      sql.includes("FROM loans l"),
+    );
     expect(params).toEqual([7]);
     expect(sql).toContain("e.name AS item_name");
     expect(sql).toContain("JOIN equipment e ON e.id = l.equipment_id");
@@ -75,9 +76,8 @@ describe("GET /loans/my", () => {
   });
 
   test("shows the empty message when there are no active loans", async () => {
-    pool.query.mockResolvedValue([[], []]);
-
     const borrower = await asBorrower(7);
+    pool.execute.mockResolvedValue([[], []]);
     const res = await borrower.get("/loans/my");
 
     expect(res.body).toEqual({

@@ -1,51 +1,61 @@
 const express = require("express");
 const router = express.Router();
-const pool = require("../db");
+
 const { ROLES, requireRole } = require("../middleware/auth");
 
-const { getEquipmentHistory } = require("../controllers/loanControllers");
+const {
+  getMyLoans,
+  getActiveLoans,
+  getOverdueLoans,
+  getBorrowerActiveLoans,
+  getBorrowerLoanHistory,
+  checkoutEquipment,
+  returnEquipment,
+} = require("../controllers/loanControllers");
 
+// Retrieve the authenticated borrower's active loans.
+router.get("/my", requireRole(ROLES.BORROWER), getMyLoans);
+
+// Retrieve all active equipment loans.
 router.get(
-  "/history/:id",
+  "/active",
   requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
-  getEquipmentHistory,
+  getActiveLoans,
 );
 
-// GET /loans/my - borrowers see only their own loans
-router.get("/my", requireRole(ROLES.BORROWER), async (req, res) => {
-  try {
-    const borrowerId = req.user.id;
+// Retrieve all overdue equipment loans.
+router.get(
+  "/overdue",
+  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
+  getOverdueLoans,
+);
 
-    const [rows] = await pool.query(
-      `SELECT
-         e.name AS item_name,
-         l.checkout_date,
-         l.due_date,
-         CASE
-           WHEN l.return_date IS NOT NULL THEN 'returned'
-           WHEN l.due_date < CURDATE() THEN 'overdue'
-           ELSE 'active'
-         END AS status
-       FROM loans l
-       JOIN equipment e ON e.id = l.equipment_id
-       WHERE l.borrower_id = ?
-         AND l.return_date IS NULL
-       ORDER BY l.due_date ASC`,
-      [borrowerId],
-    );
+// Retrieve active loans for a specific borrower.
+router.get(
+  "/borrower/:borrower_id",
+  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
+  getBorrowerActiveLoans,
+);
 
-    if (rows.length === 0) {
-      return res.json({
-        message: "You currently have no active loans.",
-        loans: [],
-      });
-    }
+// Retrieve loan history for a specific borrower.
+router.get(
+  "/borrower/history/:borrower_id",
+  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
+  getBorrowerLoanHistory,
+);
 
-    res.json({ loans: rows });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Failed to fetch loans" });
-  }
-});
+// Check out equipment to a borrower.
+router.post(
+  "/checkout",
+  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
+  checkoutEquipment,
+);
+
+// Check in previously borrowed equipment.
+router.patch(
+  "/:id/return",
+  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
+  returnEquipment,
+);
 
 module.exports = router;
