@@ -1,9 +1,7 @@
-
-
 jest.mock("../db", () => ({
   query: jest.fn(),
   execute: jest.fn(),
-  end: jest.fn()
+  end: jest.fn(),
 }));
 jest.mock("connect-sqlite3", () => (session) => session.MemoryStore);
 jest.mock("bcrypt", () => ({ compare: jest.fn().mockResolvedValue(true) }));
@@ -14,19 +12,22 @@ const pool = require("../db");
 
 async function asBorrower(id) {
   const agent = request.agent(app);
-  pool.execute.mockResolvedValue([[
-    {
-      id,
-      name: "Test Borrower",
-      email: "borrower@example.com",
-      password_hash: "hash",
-      role: "borrower",
-      is_active: 1
-    }
-  ], []]);
+  pool.execute.mockResolvedValue([
+    [
+      {
+        id,
+        name: "Test Borrower",
+        email: "borrower@example.com",
+        password_hash: "hash",
+        role: "borrower",
+        is_active: 1,
+      },
+    ],
+    [],
+  ]);
   const login = await agent.post("/login").send({
     email: "borrower@example.com",
-    password: "password"
+    password: "password",
   });
   expect(login.statusCode).toBe(200);
   return agent;
@@ -40,7 +41,12 @@ describe("GET /loans/my", () => {
 
   test("returns item name, dates and status for the borrower's loans", async () => {
     const loans = [
-      { item_name: "Laptop", checkout_date: "2026-10-01", due_date: "2026-10-15", status: "overdue" }
+      {
+        item_name: "Laptop",
+        checkout_date: "2026-10-01",
+        due_date: "2026-10-15",
+        status: "overdue",
+      },
     ];
     pool.query.mockResolvedValue([loans, []]);
 
@@ -62,6 +68,8 @@ describe("GET /loans/my", () => {
     expect(sql).toContain("e.name AS item_name");
     expect(sql).toContain("JOIN equipment e ON e.id = l.equipment_id");
     expect(sql).toContain("CASE");
+    // Verify loans are not overdue until after their calendar due date.
+    expect(sql).toContain("l.due_date < CURDATE()");
     expect(sql).toContain("l.borrower_id = ?");
     expect(sql).toContain("l.return_date IS NULL");
   });
@@ -72,24 +80,30 @@ describe("GET /loans/my", () => {
     const borrower = await asBorrower(7);
     const res = await borrower.get("/loans/my");
 
-    expect(res.body).toEqual({ message: "You currently have no active loans.", loans: [] });
+    expect(res.body).toEqual({
+      message: "You currently have no active loans.",
+      loans: [],
+    });
   });
 
   test("non-borrowers are rejected", async () => {
     const agent = request.agent(app);
-    pool.execute.mockResolvedValue([[
-      {
-        id: 2,
-        name: "Test Staff",
-        email: "staff@example.com",
-        password_hash: "hash",
-        role: "lab_staff",
-        is_active: 1
-      }
-    ], []]);
+    pool.execute.mockResolvedValue([
+      [
+        {
+          id: 2,
+          name: "Test Staff",
+          email: "staff@example.com",
+          password_hash: "hash",
+          role: "lab_staff",
+          is_active: 1,
+        },
+      ],
+      [],
+    ]);
     await agent.post("/login").send({
       email: "staff@example.com",
-      password: "password"
+      password: "password",
     });
     const res = await agent.get("/loans/my");
 

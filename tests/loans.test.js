@@ -27,6 +27,12 @@ describe("Test for loanControllers.js", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.resetAllMocks();
+    // Mock the database calendar date used during checkout validation.
+    db.query.mockImplementation(async (sql) => {
+      if (sql === "SELECT CURDATE() AS today") {
+        return [[{ today: getFutureDate(0) }], []];
+      }
+    });
     // Suppress expected server error logs during controller unit tests.
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -159,7 +165,7 @@ describe("Test for loanControllers.js", () => {
       const body = res.json.mock.calls[0][0];
 
       expect(res.status).toHaveBeenCalledWith(404);
-      expect(body).toEqual({ message: "Equipment not found."  });
+      expect(body).toEqual({ message: "Equipment not found." });
     }));
 
   test("getEquipmentHistory throws 404 when it finds no loan history for specific id", async () => {
@@ -190,9 +196,9 @@ describe("Test for loanControllers.js", () => {
 
     const body = res.json.mock.calls[0][0];
 
-  expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.status).toHaveBeenCalledWith(200);
 
-expect(body).toEqual([]);
+    expect(body).toEqual([]);
   });
 
   test("getEquipmentHistory grabs all records for a specific id", async () => {
@@ -620,7 +626,7 @@ expect(body).toEqual([]);
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query.mockResolvedValueOnce([[]]),
+      query: jest.fn().mockResolvedValueOnce([[]]),
     });
 
     await db.getConnection();
@@ -647,7 +653,7 @@ expect(body).toEqual([]);
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query.mockResolvedValueOnce([
+      query: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 19,
@@ -688,7 +694,7 @@ expect(body).toEqual([]);
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query.mockResolvedValueOnce([
+      query: jest.fn().mockResolvedValueOnce([
         [
           {
             id: 20,
@@ -724,7 +730,8 @@ expect(body).toEqual([]);
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query
+      query: jest
+        .fn()
         .mockResolvedValueOnce([
           [
             {
@@ -767,7 +774,8 @@ expect(body).toEqual([]);
       commit: jest.fn(),
       rollback: jest.fn(),
       release: jest.fn(),
-      query: db.query
+      query: jest
+        .fn()
         .mockResolvedValueOnce([
           [
             {
@@ -826,7 +834,7 @@ expect(body).toEqual([]);
         borrower_id: 25,
         equipment_id: 19,
         checkout_date: "2026-10-23 00:00:00",
-        due_date: "2026-11-27 00:00:00",
+        due_date: "2026-11-27",
         equipment_name: "Laptop",
         asset_tag: "LAP-019",
         borrower_name: "John Doe",
@@ -866,154 +874,160 @@ expect(body).toEqual([]);
     });
   });
 
-   test("getBorrowerActiveLoans throws 404 for no id", async () => {
-      db.query.mockResolvedValue([[]]);
+  test("getBorrowerActiveLoans throws 404 for no id", async () => {
+    db.query.mockResolvedValue([[]]);
 
-      const req = {
-        params: {
-          
-        },
-      };
-      let res = makeMockRes();
-      await getBorrowerActiveLoans(req, res);
+    const req = {
+      params: {},
+    };
+    let res = makeMockRes();
+    await getBorrowerActiveLoans(req, res);
 
-      const body = res.json.mock.calls[0][0];
+    const body = res.json.mock.calls[0][0];
 
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(body).toEqual({ message: "A borrower id is required."  });
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(body).toEqual({ message: "A borrower id is required." });
+  });
+  test("getBorrowerActiveLoans throws 404 for no active loans found", async () => {
+    db.query.mockResolvedValue([[]]);
+
+    const req = {
+      params: {
+        borrower_id: 19,
+      },
+    };
+    let res = makeMockRes();
+    await getBorrowerActiveLoans(req, res);
+
+    const body = res.json.mock.calls[0][0];
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(body).toEqual({
+      message: "There is no active loans for that borrower.",
     });
-     test("getBorrowerActiveLoans throws 404 for no active loans found", async () => {
-      db.query.mockResolvedValue([[]]);
+  });
+  test("getBorrowerActiveLoans throws 200 for finding loans", async () => {
+    const mockData = [
+      {
+        id: 803,
+        borrower_id: 25,
+        equipment_id: 19,
+        checkout_date: "2026-11-07 15:09:46",
+        due_date: "2026-11-08",
+        return_date: null,
+        return_condition: null,
+        active_equipment_id: 19,
+        created_at: "2026-11-07 15:09:46",
+        updated_at: "2026-11-07 15:09:46",
+        return_condition_notes: null,
+      },
+    ];
+    const expectedData = [
+      {
+        id: 803,
+        borrower_id: 25,
+        equipment_id: 19,
+        checkout_date: "2026-11-07 15:09:46",
+        due_date: "2026-11-08",
+        return_date: null,
+        return_condition: null,
+        active_equipment_id: 19,
+        created_at: "2026-11-07 15:09:46",
+        updated_at: "2026-11-07 15:09:46",
+        return_condition_notes: null,
+      },
+    ];
+    db.query.mockResolvedValue([mockData]);
 
-      const req = {
-        params: {
-          borrower_id: 19
-        },
-      };
-      let res = makeMockRes();
-      await getBorrowerActiveLoans(req, res);
+    const req = {
+      params: {
+        borrower_id: 19,
+      },
+    };
+    let res = makeMockRes();
+    await getBorrowerActiveLoans(req, res);
 
-      const body = res.json.mock.calls[0][0];
+    const body = res.json.mock.calls[0][0];
 
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(body).toEqual({ message: "There is no active loans for that borrower."  });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(body).toEqual(expectedData);
+  });
+  test("getBorrowerLoanHistory throws 404 for no id", async () => {
+    db.query.mockResolvedValue([[]]);
+
+    const req = {
+      params: {},
+    };
+    let res = makeMockRes();
+    await getBorrowerLoanHistory(req, res);
+
+    const body = res.json.mock.calls[0][0];
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(body).toEqual({ message: "A borrower id is required." });
+  });
+  test("getBorrowerLoanHistory throws 404 for no active loans found", async () => {
+    db.query.mockResolvedValue([[]]);
+
+    const req = {
+      params: {
+        borrower_id: 19,
+      },
+    };
+    let res = makeMockRes();
+    await getBorrowerLoanHistory(req, res);
+
+    const body = res.json.mock.calls[0][0];
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(body).toEqual({
+      message: "There is no loan history for that borrower.",
     });
-    test("getBorrowerActiveLoans throws 200 for finding loans", async () => {
-      const mockData = [{
-        "id": 803,
-        "borrower_id": 25,
-        "equipment_id": 19,
-        "checkout_date": "2026-11-07T15:09:46.000Z",
-        "due_date": "2026-11-08T08:00:00.000Z",
-        "return_date": null,
-        "return_condition": null,
-        "active_equipment_id": 19,
-        "created_at": "2026-11-07T15:09:46.000Z",
-        "updated_at": "2026-11-07T15:09:46.000Z",
-        "return_condition_notes": null
-    }]
-    const expectedData = [{
-        "id": 803,
-        "borrower_id": 25,
-        "equipment_id": 19,
-        "checkout_date": "2026-11-07T15:09:46.000Z",
-        "due_date": "2026-11-08T08:00:00.000Z",
-        "return_date": null,
-        "return_condition": null,
-        "active_equipment_id": 19,
-        "created_at": "2026-11-07T15:09:46.000Z",
-        "updated_at": "2026-11-07T15:09:46.000Z",
-        "return_condition_notes": null
-    }]
-      db.query.mockResolvedValue([mockData]);
+  });
+  test("getBorrowerLoanHistory throws 200 for finding loans", async () => {
+    const mockData = [
+      {
+        id: 804,
+        borrower_id: 25,
+        equipment_id: 392,
+        checkout_date: "2026-10-13 18:12:56",
+        due_date: "2026-10-23",
+        return_date: null,
+        return_condition: null,
+        active_equipment_id: 392,
+        created_at: "2026-11-12 19:12:56",
+        updated_at: "2026-11-12 19:12:56",
+        return_condition_notes: null,
+      },
+    ];
+    const expectedData = [
+      {
+        id: 804,
+        borrower_id: 25,
+        equipment_id: 392,
+        checkout_date: "2026-10-13 18:12:56",
+        due_date: "2026-10-23",
+        return_date: null,
+        return_condition: null,
+        active_equipment_id: 392,
+        created_at: "2026-11-12 19:12:56",
+        updated_at: "2026-11-12 19:12:56",
+        return_condition_notes: null,
+      },
+    ];
+    db.query.mockResolvedValue([mockData]);
 
-      const req = {
-        params: {
-          borrower_id: 19
-        },
-      };
-      let res = makeMockRes();
-      await getBorrowerActiveLoans(req, res);
+    const req = {
+      params: {
+        borrower_id: 19,
+      },
+    };
+    let res = makeMockRes();
+    await getBorrowerLoanHistory(req, res);
 
-      const body = res.json.mock.calls[0][0];
+    const body = res.json.mock.calls[0][0];
 
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(body).toEqual(expectedData)
-      
-    });
-    test("getBorrowerLoanHistory throws 404 for no id", async () => {
-      db.query.mockResolvedValue([[]]);
-
-      const req = {
-        params: {
-          
-        },
-      };
-      let res = makeMockRes();
-      await getBorrowerLoanHistory(req, res);
-
-      const body = res.json.mock.calls[0][0];
-
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(body).toEqual({ message: "A borrower id is required."  });
-    });
-     test("getBorrowerLoanHistory throws 404 for no active loans found", async () => {
-      db.query.mockResolvedValue([[]]);
-
-      const req = {
-        params: {
-          borrower_id: 19
-        },
-      };
-      let res = makeMockRes();
-      await getBorrowerLoanHistory(req, res);
-
-      const body = res.json.mock.calls[0][0];
-
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(body).toEqual({ message: "There is no loan history for that borrower."  });
-    });
-    test("getBorrowerLoanHistory throws 200 for finding loans", async () => {
-      const mockData = [{
-        "id": 804,
-        "borrower_id": 25,
-        "equipment_id": 392,
-        "checkout_date": "2026-10-13T18:12:56.000Z",
-        "due_date": "2026-10-23T18:12:56.000Z",
-        "return_date": null,
-        "return_condition": null,
-        "active_equipment_id": 392,
-        "created_at": "2026-11-12T19:12:56.000Z",
-        "updated_at": "2026-11-12T19:12:56.000Z",
-        "return_condition_notes": null
-    }]
-    const expectedData = [{
-        "id": 804,
-        "borrower_id": 25,
-        "equipment_id": 392,
-        "checkout_date": "2026-10-13T18:12:56.000Z",
-        "due_date": "2026-10-23T18:12:56.000Z",
-        "return_date": null,
-        "return_condition": null,
-        "active_equipment_id": 392,
-        "created_at": "2026-11-12T19:12:56.000Z",
-        "updated_at": "2026-11-12T19:12:56.000Z",
-        "return_condition_notes": null
-    }]
-      db.query.mockResolvedValue([mockData]);
-
-      const req = {
-        params: {
-          borrower_id: 19
-        },
-      };
-      let res = makeMockRes();
-      await getBorrowerLoanHistory(req, res);
-
-      const body = res.json.mock.calls[0][0];
-
-      expect(res.status).toHaveBeenCalledWith(200);
-      expect(body).toEqual(expectedData)
-      
-    });
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(body).toEqual(expectedData);
+  });
 });

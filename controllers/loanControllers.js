@@ -36,16 +36,15 @@ exports.checkoutEquipment = async (req, res) => {
       });
     }
 
-    // Ensure the due date is not earlier than the current checkout date.
-    // This matches the database constraint requiring due_date >= checkout_date.
-    const today = new Date().toISOString().slice(0, 10);
+    // Use the database calendar date to keep checkout validation
+    // consistent with overdue calculations and database constraints.
+    const [dateRows] = await pool.query("SELECT CURDATE() AS today");
+    const today = dateRows[0].today;
 
-    // Date-only values are stored at midnight, so today's date would violate
-    // the database constraint requiring the due date to follow checkout time.
-    if (due_date <= today) {
+    // Reject due dates that precede the checkout calendar date.
+    if (due_date < today) {
       return res.status(400).json({
-        // Explain that date-only checkout requests require a future due date.
-        message: "Due date must be later than today's date.",
+        message: "Due date cannot be earlier than today's date.",
       });
     }
 
@@ -315,10 +314,10 @@ exports.getOverdueLoans = async (req, res) => {
       `SELECT
           l.*,
           e.name AS equipment_name,
-          DATEDIFF(CURDATE(), DATE(l.due_date)) AS days_overdue
+          DATEDIFF(CURDATE(), l.due_date) AS days_overdue
        FROM loans l
        JOIN equipment e ON l.equipment_id = e.id
-       WHERE DATE(l.due_date) < CURDATE()
+       WHERE l.due_date < CURDATE()
          AND l.return_date IS NULL
        ORDER BY days_overdue DESC, l.id ASC`,
     );
@@ -339,12 +338,12 @@ exports.getEquipmentHistory = async (req, res) => {
 
     const [equipment] = await pool.query(
       "SELECT id FROM equipment WHERE id = ?",
-      [equipmentID]
+      [equipmentID],
     );
 
     if (equipment.length === 0) {
       return res.status(404).json({
-        message: "Equipment not found."
+        message: "Equipment not found.",
       });
     }
 
@@ -366,7 +365,7 @@ exports.getEquipmentHistory = async (req, res) => {
        JOIN users u ON l.borrower_id = u.id
        WHERE l.equipment_id = ?
        ORDER BY l.checkout_date DESC, l.id DESC`,
-      [equipmentID]
+      [equipmentID],
     );
 
     return res.status(200).json(history);
@@ -374,52 +373,55 @@ exports.getEquipmentHistory = async (req, res) => {
     console.error(error);
 
     return res.status(500).json({
-      message: "An internal server error occurred."
+      message: "An internal server error occurred.",
     });
   }
 };
 
-
 exports.getBorrowerActiveLoans = async (req, res) => {
   try {
-    const borrower_id = req.params.borrower_id
-    if (!borrower_id){
-      return res.status(404).json({message: "A borrower id is required."})
+    const borrower_id = req.params.borrower_id;
+    if (!borrower_id) {
+      return res.status(404).json({ message: "A borrower id is required." });
     }
     const [loans] = await pool.query(
       `SELECT * FROM loans WHERE borrower_id = ? AND active_equipment_id IS NOT NULL`,
-      [borrower_id]
-    )
-    if(loans.length === 0){
-      return res.status(404).json({message: "There is no active loans for that borrower."})
+      [borrower_id],
+    );
+    if (loans.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "There is no active loans for that borrower." });
     }
-    return res.status(200).json(loans)
-  } catch (error){
-    console.log(error)
+    return res.status(200).json(loans);
+  } catch (error) {
+    console.log(error);
     return res.status(500).json({
-      message: "An internal server error occured"
-    })
+      message: "An internal server error occured",
+    });
   }
 };
 
 exports.getBorrowerLoanHistory = async (req, res) => {
-  try{
-    const borrower_id = req.params.borrower_id
-    if (!borrower_id){
-      return res.status(404).json({message: "A borrower id is required."})
+  try {
+    const borrower_id = req.params.borrower_id;
+    if (!borrower_id) {
+      return res.status(404).json({ message: "A borrower id is required." });
     }
     const [loans] = await pool.query(
       `SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC`,
-      [borrower_id]
-    )
-    if(loans.length === 0){
-      return res.status(404).json({message: "There is no loan history for that borrower."})
+      [borrower_id],
+    );
+    if (loans.length === 0) {
+      return res
+        .status(404)
+        .json({ message: "There is no loan history for that borrower." });
     }
-    return res.status(200).json(loans)
-  } catch (error){
-    console.log(error)
+    return res.status(200).json(loans);
+  } catch (error) {
+    console.log(error);
     return res.status(500).json({
-      message: "An internal server error occured"
-    })
+      message: "An internal server error occured",
+    });
   }
-}
+};
