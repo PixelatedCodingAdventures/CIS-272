@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatDate } from "./utils/dates.mjs";
 
 /**
  * Displays active equipment loans for authorized staff.
@@ -131,7 +132,7 @@ export default function CheckInEquipment() {
                 <td>{loan.equipment_name}</td>
                 <td>{loan.asset_tag}</td>
                 <td>{loan.borrower_name}</td>
-                <td>{new Date(loan.due_date).toLocaleDateString()}</td>
+                <td>{formatDate(loan.due_date)}</td>
                 <td>
                   <button
                     type="button"

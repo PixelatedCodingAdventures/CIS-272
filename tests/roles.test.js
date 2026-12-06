@@ -1,9 +1,7 @@
-
-
 jest.mock("../db", () => ({
   query: jest.fn().mockResolvedValue([[], []]),
   execute: jest.fn(),
-  end: jest.fn()
+  end: jest.fn(),
 }));
 jest.mock("connect-sqlite3", () => (session) => session.MemoryStore);
 jest.mock("bcrypt", () => ({ compare: jest.fn().mockResolvedValue(true) }));
@@ -14,19 +12,22 @@ const pool = require("../db");
 
 async function as(role, id) {
   const agent = request.agent(app);
-  pool.execute.mockResolvedValue([[
-    {
-      id,
-      name: "Test User",
-      email: "user@example.com",
-      password_hash: "hash",
-      role,
-      is_active: 1
-    }
-  ], []]);
+  pool.execute.mockResolvedValue([
+    [
+      {
+        id,
+        name: "Test User",
+        email: "user@example.com",
+        password_hash: "hash",
+        role,
+        is_active: 1,
+      },
+    ],
+    [],
+  ]);
   const login = await agent.post("/login").send({
     email: "user@example.com",
-    password: "password"
+    password: "password",
   });
   expect(login.statusCode).toBe(200);
   return agent;
@@ -35,7 +36,7 @@ async function as(role, id) {
 describe("Role-based access control", () => {
   test("missing credentials return 401", async () => {
     expect((await request(app).get("/loans/my")).statusCode).toBe(401);
-    expect((await request(app).get("/staff/equipment")).statusCode).toBe(401);
+    expect((await request(app).get("/users")).statusCode).toBe(401);
   });
 
   test("identity headers cannot authenticate a request", async () => {
@@ -54,25 +55,36 @@ describe("Role-based access control", () => {
 
   test("borrower can view own loans, scoped to their id", async () => {
     const borrower = await as("borrower", 7);
+    pool.execute.mockResolvedValue([[], []]);
+
     const res = await borrower.get("/loans/my");
+
     expect(res.statusCode).toBe(200);
-    expect(pool.query.mock.calls.at(-1)[1]).toEqual([7]);
-    const [sql] = pool.query.mock.calls.at(-1);
+
+    const [sql, params] = pool.execute.mock.calls.at(-1);
+
+    expect(params).toEqual([7]);
     expect(sql).toContain("JOIN equipment e ON e.id = l.equipment_id");
     expect(sql).toContain("e.name AS item_name");
+    expect(sql).toContain("l.borrower_id = ?");
     expect(sql).toContain("l.return_date IS NULL");
   });
 
-  test("borrower cannot access staff or department features", async () => {
+  test("borrower cannot access staff-only endpoints", async () => {
     const borrower = await as("borrower", 1);
-    expect((await borrower.get("/staff/equipment")).statusCode).toBe(403);
-    expect((await borrower.get("/staff/department")).statusCode).toBe(403);
+
+    expect((await borrower.get("/users")).statusCode).toBe(403);
+    expect((await borrower.get("/loans/active")).statusCode).toBe(403);
+    expect((await borrower.get("/loans/overdue")).statusCode).toBe(403);
   });
 
-  test("lab staff can manage equipment but not department features", async () => {
+  test("lab staff can access staff-only endpoints", async () => {
     const staff = await as("lab_staff", 2);
-    expect((await staff.get("/staff/equipment")).statusCode).toBe(200);
-    expect((await staff.get("/staff/department")).statusCode).toBe(403);
+    pool.execute.mockResolvedValue([[], []]);
+
+    expect((await staff.get("/users")).statusCode).toBe(200);
+    expect((await staff.get("/loans/active")).statusCode).toBe(200);
+    expect((await staff.get("/loans/overdue")).statusCode).toBe(200);
   });
 
   test("lab staff cannot use borrower loan endpoint", async () => {
@@ -80,9 +92,12 @@ describe("Role-based access control", () => {
     expect((await staff.get("/loans/my")).statusCode).toBe(403);
   });
 
-  test("department lead can access equipment and department features", async () => {
+  test("department lead can access staff-only endpoints", async () => {
     const lead = await as("department_lead", 3);
-    expect((await lead.get("/staff/equipment")).statusCode).toBe(200);
-    expect((await lead.get("/staff/department")).statusCode).toBe(200);
+    pool.execute.mockResolvedValue([[], []]);
+
+    expect((await lead.get("/users")).statusCode).toBe(200);
+    expect((await lead.get("/loans/active")).statusCode).toBe(200);
+    expect((await lead.get("/loans/overdue")).statusCode).toBe(200);
   });
 });

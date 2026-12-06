@@ -36,16 +36,15 @@ exports.checkoutEquipment = async (req, res) => {
       });
     }
 
-    // Ensure the due date is not earlier than the current checkout date.
-    // This matches the database constraint requiring due_date >= checkout_date.
-    const today = new Date().toISOString().slice(0, 10);
+    // Use the database calendar date to keep checkout validation
+    // consistent with overdue calculations and database constraints.
+    const [dateRows] = await pool.query("SELECT CURDATE() AS today");
+    const today = dateRows[0].today;
 
-    // Date-only values are stored at midnight, so today's date would violate
-    // the database constraint requiring the due date to follow checkout time.
-    if (due_date <= today) {
+    // Reject due dates that precede the checkout calendar date.
+    if (due_date < today) {
       return res.status(400).json({
-        // Explain that date-only checkout requests require a future due date.
-        error: "Due date must be later than today's date.",
+        error: "Due date cannot be earlier than today's date.",
       });
     }
 
@@ -54,7 +53,7 @@ exports.checkoutEquipment = async (req, res) => {
     transactionStarted = true;
 
     // Check equipment availability and lock the row.
-    const [equipmentRows] = await connection.query(
+    const [equipmentRows] = await connection.execute(
       "SELECT * FROM equipment WHERE id = ? FOR UPDATE",
       [equipment_id],
     );
@@ -76,7 +75,7 @@ exports.checkoutEquipment = async (req, res) => {
     }
 
     // Verify borrower exists.
-    const [userRows] = await connection.query(
+    const [userRows] = await connection.execute(
       "SELECT * FROM users WHERE id = ?",
       [borrower_id],
     );
@@ -193,7 +192,7 @@ exports.returnEquipment = async (req, res) => {
     transactionStarted = true;
 
     // Lock the selected active loan to prevent concurrent returns.
-    const [loanRows] = await connection.query(
+    const [loanRows] = await connection.execute(
       "SELECT * FROM loans WHERE id = ? AND return_date IS NULL FOR UPDATE",
       [loanId],
     );
@@ -202,7 +201,7 @@ exports.returnEquipment = async (req, res) => {
       await connection.rollback();
       transactionStarted = false;
       return res.status(404).json({
-        message: "No active loans with the id provided.",
+        error: "No active loans with the id provided.",
       });
     }
 
@@ -315,10 +314,10 @@ exports.getOverdueLoans = async (req, res) => {
       `SELECT
           l.*,
           e.name AS equipment_name,
-          DATEDIFF(CURDATE(), DATE(l.due_date)) AS days_overdue
+          DATEDIFF(CURDATE(), l.due_date) AS days_overdue
        FROM loans l
        JOIN equipment e ON l.equipment_id = e.id
-       WHERE DATE(l.due_date) < CURDATE()
+       WHERE l.due_date < CURDATE()
          AND l.return_date IS NULL
        ORDER BY days_overdue DESC, l.id ASC`,
     );
@@ -337,18 +336,18 @@ exports.getEquipmentHistory = async (req, res) => {
   try {
     const equipmentID = req.params.id;
 
-    const [equipment] = await pool.query(
+    const [equipment] = await pool.execute(
       "SELECT id FROM equipment WHERE id = ?",
-      [equipmentID]
+      [equipmentID],
     );
 
     if (equipment.length === 0) {
       return res.status(404).json({
-        error: "Equipment not found."
+        error: "Equipment not found.",
       });
     }
 
-    const [history] = await pool.query(
+    const [history] = await pool.execute(
       `SELECT
           l.id,
           l.equipment_id,
@@ -366,7 +365,7 @@ exports.getEquipmentHistory = async (req, res) => {
        JOIN users u ON l.borrower_id = u.id
        WHERE l.equipment_id = ?
        ORDER BY l.checkout_date DESC, l.id DESC`,
-      [equipmentID]
+      [equipmentID],
     );
 
     return res.status(200).json(history);
@@ -374,60 +373,110 @@ exports.getEquipmentHistory = async (req, res) => {
     console.error(error);
 
     return res.status(500).json({
-      error: "An internal server error occurred."
+      error: "An internal server error occurred.",
     });
   }
 };
 
-
 exports.getBorrowerActiveLoans = async (req, res) => {
   try {
-    const borrower_id = req.params.borrower_id
-    if (!borrower_id){
-      return res.status(400).json({error: "A borrower id is required."})
+    const borrower_id = req.params.borrower_id;
+    if (!borrower_id) {
+      return res.status(400).json({ error: "A borrower id is required." });
     }
-    const [loans] = await pool.query(
+    const [loans] = await pool.execute(
       `SELECT * FROM loans WHERE borrower_id = ? AND active_equipment_id IS NOT NULL`,
-      [borrower_id]
-    )
-     const [user] = await pool.query (
-      `SELECT * FROM users WHERE id = ?`,
-      [borrower_id]
-    )
-    if(user.length === 0){
-      return res.status(404).json({error: "User not found."})
+      [borrower_id],
+    );
+
+    const [user] = await pool.execute(
+      "SELECT id FROM users WHERE id = ?",
+      [borrower_id],
+    );
+
+    if (user.length === 0) {
+      return res.status(404).json({ error: "User not found." });
     }
-    return res.status(200).json(loans)
-  } catch (error){
-    console.error(error)
+
+    return res.status(200).json(loans);
+  } catch (error) {
+    console.error(error);
+
     return res.status(500).json({
-      error: "An internal server error occured"
-    })
+      error: "An internal server error occurred.",
+    });
   }
 };
 
 exports.getBorrowerLoanHistory = async (req, res) => {
-  try{
-    const borrower_id = req.params.borrower_id
-    if (!borrower_id){
-      return res.status(400).json({error: "A borrower id is required."})
+  try {
+    const borrower_id = req.params.borrower_id;
+
+    if (!borrower_id) {
+      return res.status(400).json({
+        error: "A borrower id is required.",
+      });
     }
-    const [user] = await pool.query (
-      `SELECT * FROM users WHERE id = ?`,
-      [borrower_id]
-    )
-    const [loans] = await pool.query(
+
+    const [user] = await pool.execute(
+      "SELECT id FROM users WHERE id = ?",
+      [borrower_id],
+    );
+
+    const [loans] = await pool.execute(
       `SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC`,
-      [borrower_id]
-    )
-    if(user.length === 0){
-      return res.status(404).json({error: "User not found."})
+      [borrower_id],
+    );
+
+    if (user.length === 0) {
+      return res.status(404).json({
+        error: "User not found.",
+      });
     }
-    return res.status(200).json(loans)
-  } catch (error){
-    console.error(error)
+
+    return res.status(200).json(loans);
+  } catch (error) {
+    console.error(error);
+
     return res.status(500).json({
-      error: "An internal server error occured"
-    })
+      error: "An internal server error occurred.",
+    });
   }
-}
+};
+
+// Retrieve active loans belonging to the authenticated borrower.
+exports.getMyLoans = async (req, res) => {
+  try {
+    const borrowerId = req.user.id;
+
+    const [rows] = await pool.execute(
+      `SELECT
+         e.name AS item_name,
+         l.checkout_date,
+         l.due_date,
+         CASE
+           WHEN l.return_date IS NOT NULL THEN 'returned'
+           WHEN l.due_date < CURDATE() THEN 'overdue'
+           ELSE 'active'
+         END AS status
+       FROM loans l
+       JOIN equipment e ON e.id = l.equipment_id
+       WHERE l.borrower_id = ?
+         AND l.return_date IS NULL
+       ORDER BY l.due_date ASC`,
+      [borrowerId],
+    );
+
+    if (rows.length === 0) {
+      return res.json({
+        message: "You currently have no active loans.",
+        loans: [],
+      });
+    }
+
+    res.json({ loans: rows });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to fetch loans" });
+  }
+};

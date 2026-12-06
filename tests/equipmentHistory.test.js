@@ -1,12 +1,10 @@
 jest.mock("../db", () => ({
-  query: jest.fn(),
+  execute: jest.fn(),
 }));
 
 const pool = require("../db");
 
-const {
-  getEquipmentHistory,
-} = require("../controllers/loanControllers");
+const { getEquipmentHistory } = require("../controllers/loanControllers");
 
 describe("Epic 5 - Equipment History", () => {
   let req;
@@ -33,13 +31,13 @@ describe("Epic 5 - Equipment History", () => {
 
   // Helper: mock equipment lookup and history query.
   function mockHistory(loans) {
-    pool.query
+    pool.execute
       .mockResolvedValueOnce([[{ id: 1 }], []])
       .mockResolvedValueOnce([loans, []]);
   }
 
   test("returns the recorded return date and time for completed loans", async () => {
-    const returnDate = new Date("2026-11-05T14:30:00Z");
+    const returnDate = "2026-11-05 14:30:00";
 
     mockHistory([
       {
@@ -47,7 +45,7 @@ describe("Epic 5 - Equipment History", () => {
         equipment_id: 1,
         borrower_id: 2,
         borrower_name: "John",
-        checkout_date: new Date("2026-11-01T09:00:00Z"),
+        checkout_date: "2026-11-01 09:00:00",
         return_date: returnDate,
         status: "returned",
       },
@@ -70,7 +68,7 @@ describe("Epic 5 - Equipment History", () => {
         equipment_id: 1,
         borrower_id: 3,
         borrower_name: "Sarah",
-        checkout_date: new Date("2026-11-08T10:00:00Z"),
+        checkout_date: "2026-11-08 10:00:00",
         return_date: null,
         status: "active",
       },
@@ -87,7 +85,7 @@ describe("Epic 5 - Equipment History", () => {
   });
 
   test("associates return information with the correct checkout record", async () => {
-    const returnedAt = new Date("2026-11-05T14:30:00Z");
+    const returnedAt = "2026-11-05 14:30:00";
 
     mockHistory([
       {
@@ -133,14 +131,14 @@ describe("Epic 5 - Equipment History", () => {
         id: 10,
         equipment_id: 1,
         borrower_id: 2,
-        return_date: new Date("2026-10-20T12:00:00Z"),
+        return_date: "2026-10-20 12:00:00",
         status: "returned",
       },
       {
         id: 5,
         equipment_id: 1,
         borrower_id: 3,
-        return_date: new Date("2026-09-15T15:30:00Z"),
+        return_date: "2026-09-15 15:30:00",
         status: "returned",
       },
     ]);
@@ -151,9 +149,7 @@ describe("Epic 5 - Equipment History", () => {
 
     expect(history).toHaveLength(3);
 
-    expect(history.map((loan) => loan.id)).toEqual([
-      15, 10, 5,
-    ]);
+    expect(history.map((loan) => loan.id)).toEqual([15, 10, 5]);
 
     expect(history[0].return_date).toBeNull();
     expect(history[1].return_date).not.toBeNull();
@@ -170,7 +166,7 @@ describe("Epic 5 - Equipment History", () => {
   });
 
   test("returns 404 when equipment does not exist", async () => {
-    pool.query.mockResolvedValueOnce([[], []]);
+    pool.execute.mockResolvedValueOnce([[], []]);
 
     await getEquipmentHistory(req, res);
 
@@ -186,23 +182,21 @@ describe("Epic 5 - Equipment History", () => {
 
     await getEquipmentHistory(req, res);
 
-    expect(pool.query).toHaveBeenNthCalledWith(
+    expect(pool.execute).toHaveBeenNthCalledWith(
       1,
       expect.stringMatching(/FROM equipment WHERE id = \?/i),
-      ["1"]
+      ["1"],
     );
 
-    expect(pool.query).toHaveBeenNthCalledWith(
+    expect(pool.execute).toHaveBeenNthCalledWith(
       2,
       expect.stringMatching(/WHERE l\.equipment_id = \?/i),
-      ["1"]
+      ["1"],
     );
   });
 
   test("returns 500 when the database query fails", async () => {
-    pool.query.mockRejectedValueOnce(
-      new Error("Database connection failed")
-    );
+    pool.execute.mockRejectedValueOnce(new Error("Database connection failed"));
 
     const consoleSpy = jest
       .spyOn(console, "error")

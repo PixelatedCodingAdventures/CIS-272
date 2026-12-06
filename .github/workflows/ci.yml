@@ -59,6 +59,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Run date regression tests
+        run: npm run test:dates
+
       - name: Run linter
         run: npm run lint
 

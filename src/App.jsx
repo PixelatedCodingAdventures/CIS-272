@@ -4,7 +4,6 @@ import { useUser } from "./context/UserContext";
 
 import Home from "./Home";
 import About from "./About";
-import Example from "./Example";
 import MyLoans from "./MyLoans";
 import AddUser from "./AddUser";
 import ViewUsers from "./ViewUsers";
@@ -21,8 +20,6 @@ import ActiveUserLoans from "./ActiveUserLoans";
 import Checkout from "./Checkout";
 import CheckInEquipment from "./CheckInEquipment";
 import OverdueEquipment from "./OverdueEquipment";
-
-
 
 import "./App.css";
 
@@ -87,7 +84,7 @@ export default function App() {
       {/* Navigation Bar */}
       <nav>
         <Link to="/">Home</Link> - <Link to="/about">About</Link> -{" "}
-        <Link to="/example-page">Example</Link> - {/* Staff navigation */}
+        {/* Staff navigation */}
         {!loading && ["lab_staff", "department_lead"].includes(user?.role) && (
           <>
             <Link to="/add-user">Add User</Link> -{" "}
@@ -127,7 +124,6 @@ export default function App() {
         {/* Public routes */}
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
-        <Route path="/example-page" element={<Example />} />
         <Route path="/login" element={<Login />} />
 
         {/* Authenticated user routes */}
@@ -171,7 +167,7 @@ export default function App() {
           path="/user-history"
           element={
             <StaffRoute>
-              <UserHistory/>
+              <UserHistory />
             </StaffRoute>
           }
         />
@@ -179,7 +175,7 @@ export default function App() {
           path="/active-user-loans"
           element={
             <StaffRoute>
-              <ActiveUserLoans/>
+              <ActiveUserLoans />
             </StaffRoute>
           }
         />
