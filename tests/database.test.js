@@ -33,8 +33,28 @@ describe("Database schema and migrations", () => {
         "004_create_loans.sql",
         "005_add_admin_user.sql",
         "010_add_equipment_location.sql",
+        "011_change_loan_due_date.sql",
       ]),
     );
+  });
+
+  // Verify that loan due dates are stored as calendar dates.
+  test("Loan due dates use the DATE column type", async () => {
+    const [rows] = await pool.query("SHOW COLUMNS FROM loans LIKE 'due_date'");
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0].Type).toBe("date");
+    expect(rows[0].Null).toBe("NO");
+  });
+
+  // Verify that MySQL returns calendar dates without timezone conversion.
+  test("Database returns dates as strings", async () => {
+    const [rows] = await pool.query(
+      "SELECT CAST('2026-11-05' AS DATE) AS due_date",
+    );
+
+    expect(typeof rows[0].due_date).toBe("string");
+    expect(rows[0].due_date).toBe("2026-11-05");
   });
 
   // Verify that a loan cannot reference a nonexistent borrower.
@@ -105,7 +125,7 @@ describe("Database schema and migrations", () => {
             userResult.insertId,
             equipmentId,
             "2026-10-15 12:00:00",
-            "2026-10-14 12:00:00",
+            "2026-10-14",
           ],
         ),
       ).rejects.toMatchObject({

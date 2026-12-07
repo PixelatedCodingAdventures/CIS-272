@@ -1,5 +1,3 @@
-
-
 jest.mock("../db", () => ({
   query: jest.fn(),
 }));
@@ -54,7 +52,7 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
           equipment_name: "Canon Camera",
           days_overdue: 7,
         }),
-      ])
+      ]),
     );
   });
 
@@ -77,9 +75,8 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
 
     const sql = pool.query.mock.calls[0][0];
 
-    expect(sql).toMatch(
-      /DATE\(l\.due_date\)\s*<\s*CURDATE\(\)/i
-    );
+    // Verify loans are overdue only after their calendar due date.
+    expect(sql).toMatch(/l\.due_date\s*<\s*CURDATE\(\)/i);
 
     expect(res.json).toHaveBeenCalledWith([]);
   });
@@ -101,9 +98,7 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
 
     const result = res.json.mock.calls[0][0];
 
-    expect(result.map((loan) => loan.days_overdue)).toEqual([
-      30, 15, 5,
-    ]);
+    expect(result.map((loan) => loan.days_overdue)).toEqual([30, 15, 5]);
   });
 
   test("returns an empty array when no overdue loans exist", async () => {
@@ -128,7 +123,7 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
       expect(res.status).toHaveBeenCalledWith(500);
 
       expect(res.json).toHaveBeenCalledWith({
-        message: "An internal server error occurred.",
+        error: "An internal server error occurred.",
       });
     } finally {
       consoleSpy.mockRestore();
