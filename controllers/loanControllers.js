@@ -9,7 +9,7 @@ exports.checkoutEquipment = async (req, res) => {
     // Reject missing or empty values instead of allowing a database error.
     if (typeof due_date !== "string" || due_date.trim() === "") {
       return res.status(400).json({
-        message: "A due date is required for equipment checkout.",
+        error: "A due date is required for equipment checkout.",
       });
     }
 
@@ -19,7 +19,7 @@ exports.checkoutEquipment = async (req, res) => {
 
     if (!datePattern.test(due_date)) {
       return res.status(400).json({
-        message: "Due date must be a valid date in YYYY-MM-DD format.",
+        error: "Due date must be a valid date in YYYY-MM-DD format.",
       });
     }
 
@@ -32,7 +32,7 @@ exports.checkoutEquipment = async (req, res) => {
       parsedDate.toISOString().slice(0, 10) !== due_date
     ) {
       return res.status(400).json({
-        message: "Due date must be a valid date in YYYY-MM-DD format.",
+        error: "Due date must be a valid date in YYYY-MM-DD format.",
       });
     }
 
@@ -44,7 +44,7 @@ exports.checkoutEquipment = async (req, res) => {
     // Reject due dates that precede the checkout calendar date.
     if (due_date < today) {
       return res.status(400).json({
-        message: "Due date cannot be earlier than today's date.",
+        error: "Due date cannot be earlier than today's date.",
       });
     }
 
@@ -62,7 +62,7 @@ exports.checkoutEquipment = async (req, res) => {
       await connection.rollback();
       transactionStarted = false;
       return res.status(404).json({
-        message: "Equipment not found.",
+        error: "Equipment not found.",
       });
     }
 
@@ -70,7 +70,7 @@ exports.checkoutEquipment = async (req, res) => {
       await connection.rollback();
       transactionStarted = false;
       return res.status(409).json({
-        message: "Equipment is not available.",
+        error: "Equipment is not available.",
       });
     }
 
@@ -84,7 +84,7 @@ exports.checkoutEquipment = async (req, res) => {
       await connection.rollback();
       transactionStarted = false;
       return res.status(404).json({
-        message: "Borrower not found.",
+        error: "Borrower not found.",
       });
     }
 
@@ -120,7 +120,7 @@ exports.checkoutEquipment = async (req, res) => {
     }
 
     return res.status(500).json({
-      message: "An internal server error occurred.",
+      error: "An internal server error occurred.",
     });
   } finally {
     if (connection) {
@@ -160,7 +160,7 @@ exports.getActiveLoans = async (req, res) => {
     console.error(error);
 
     return res.status(500).json({
-      message: "An internal server error occurred.",
+      error: "An internal server error occurred.",
     });
   }
 };
@@ -183,7 +183,7 @@ exports.returnEquipment = async (req, res) => {
     // Reject missing or non-string values to prevent toLowerCase() errors.
     if (typeof condition !== "string" || condition.trim() === "") {
       return res.status(400).json({
-        message: "A valid return condition is required.",
+        error: "A valid return condition is required.",
       });
     }
 
@@ -201,7 +201,7 @@ exports.returnEquipment = async (req, res) => {
       await connection.rollback();
       transactionStarted = false;
       return res.status(404).json({
-        message: "No active loans with the id provided.",
+        error: "No active loans with the id provided.",
       });
     }
 
@@ -223,8 +223,8 @@ exports.returnEquipment = async (req, res) => {
       await connection.rollback();
       transactionStarted = false;
 
-      return res.status(406).json({
-        message: "Invalid return condition.",
+      return res.status(400).json({
+        error: "Invalid return condition.",
       });
     }
 
@@ -238,7 +238,7 @@ exports.returnEquipment = async (req, res) => {
       transactionStarted = false;
 
       return res.status(400).json({
-        message: "Condition notes must be text.",
+        error: "Condition notes must be text.",
       });
     }
 
@@ -299,7 +299,7 @@ exports.returnEquipment = async (req, res) => {
     }
 
     return res.status(500).json({
-      message: "An internal server error occurred.",
+      error: "An internal server error occurred.",
     });
   } finally {
     if (connection) {
@@ -324,10 +324,10 @@ exports.getOverdueLoans = async (req, res) => {
 
     return res.status(200).json(rows);
   } catch (error) {
-    console.error("Error retrieving overdue loans:", error);
+    console.error(error);
 
     return res.status(500).json({
-      message: "An internal server error occurred.",
+      error: "An internal server error occurred.",
     });
   }
 };
@@ -343,7 +343,7 @@ exports.getEquipmentHistory = async (req, res) => {
 
     if (equipment.length === 0) {
       return res.status(404).json({
-        message: "Equipment not found.",
+        error: "Equipment not found.",
       });
     }
 
@@ -373,7 +373,7 @@ exports.getEquipmentHistory = async (req, res) => {
     console.error(error);
 
     return res.status(500).json({
-      message: "An internal server error occurred.",
+      error: "An internal server error occurred.",
     });
   }
 };
@@ -382,22 +382,28 @@ exports.getBorrowerActiveLoans = async (req, res) => {
   try {
     const borrower_id = req.params.borrower_id;
     if (!borrower_id) {
-      return res.status(404).json({ message: "A borrower id is required." });
+      return res.status(400).json({ error: "A borrower id is required." });
     }
     const [loans] = await pool.execute(
       `SELECT * FROM loans WHERE borrower_id = ? AND active_equipment_id IS NOT NULL`,
       [borrower_id],
     );
-    if (loans.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "There is no active loans for that borrower." });
+
+    const [user] = await pool.execute(
+      "SELECT id FROM users WHERE id = ?",
+      [borrower_id],
+    );
+
+    if (user.length === 0) {
+      return res.status(404).json({ error: "User not found." });
     }
+
     return res.status(200).json(loans);
   } catch (error) {
-    console.log(error);
+    console.error(error);
+
     return res.status(500).json({
-      message: "An internal server error occured",
+      error: "An internal server error occurred.",
     });
   }
 };
@@ -405,23 +411,35 @@ exports.getBorrowerActiveLoans = async (req, res) => {
 exports.getBorrowerLoanHistory = async (req, res) => {
   try {
     const borrower_id = req.params.borrower_id;
+
     if (!borrower_id) {
-      return res.status(404).json({ message: "A borrower id is required." });
+      return res.status(400).json({
+        error: "A borrower id is required.",
+      });
     }
+
+    const [user] = await pool.execute(
+      "SELECT id FROM users WHERE id = ?",
+      [borrower_id],
+    );
+
     const [loans] = await pool.execute(
       `SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC`,
       [borrower_id],
     );
-    if (loans.length === 0) {
-      return res
-        .status(404)
-        .json({ message: "There is no loan history for that borrower." });
+
+    if (user.length === 0) {
+      return res.status(404).json({
+        error: "User not found.",
+      });
     }
+
     return res.status(200).json(loans);
   } catch (error) {
-    console.log(error);
+    console.error(error);
+
     return res.status(500).json({
-      message: "An internal server error occured",
+      error: "An internal server error occurred.",
     });
   }
 };

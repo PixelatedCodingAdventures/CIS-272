@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
 
 const UserHistory = () => {
   const [loans, setLoans] = useState([]);
   const [equipment, setEquipment] = useState([]);
+  const [message, setMessage] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [formData, setFormData] = useState({
     borrower_id: 0,
@@ -14,16 +15,19 @@ const UserHistory = () => {
 
     return condition;
   };
+
   const grabName = (id) => {
     const targetName = equipment.find((equipment) => equipment.id === id);
 
-    return targetName.name;
+    return targetName?.name ?? "N/A";
   };
+
   const grabAssetTag = (id) => {
     const targetAssetTag = equipment.find((equipment) => equipment.id === id);
 
-    return targetAssetTag.asset_tag;
+    return targetAssetTag?.asset_tag ?? "N/A";
   };
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -33,11 +37,15 @@ const UserHistory = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setSubmitted(true);
     setEquipment([]);
     setLoans([]);
+    setMessage("Loading...");
+
     try {
       const API_URL = "http://localhost:3000";
+
       const response1 = await fetch(
         `${API_URL}/loans/borrower/history/${formData.borrower_id}`,
         {
@@ -48,10 +56,13 @@ const UserHistory = () => {
           },
         },
       );
+
       const data1 = await response1.json();
+
       if (!response1.ok) {
-        throw new Error(data1.message || "Failed to grab data.");
+        throw new Error(data1.error || "Failed to grab data.");
       }
+
       const response2 = await fetch(`${API_URL}/equipment`, {
         method: "GET",
         credentials: "include",
@@ -59,18 +70,29 @@ const UserHistory = () => {
           "Content-Type": "application/json",
         },
       });
+
       const data2 = await response2.json();
+
       if (!response2.ok) {
-        throw new Error(data2.message || "Failed to grab data.");
+        throw new Error(data2.error || "Failed to grab data.");
       }
+
       setLoans(data1);
       setEquipment(data2);
+
+      if (data1.length === 0) {
+        setMessage("User does not have any loan history.");
+      } else {
+        setMessage(null);
+      }
     } catch (error) {
-      console.log(error);
+      console.error(error);
+      setMessage(error.message);
     }
   };
+
+  // Sort checkout timestamps from newest to oldest.
   const sortedLoans = [...loans].sort((a, b) => {
-    // Sort checkout timestamps from newest to oldest.
     return b.checkout_date.localeCompare(a.checkout_date);
   });
 
@@ -93,8 +115,8 @@ const UserHistory = () => {
 
       {submitted && (
         <div>
-          {sortedLoans.length === 0 ? (
-            <p>User ID provided does not have a history.</p>
+          {message ? (
+            <p>{message}</p>
           ) : (
             <table
               border="1"
@@ -119,7 +141,7 @@ const UserHistory = () => {
               </thead>
               <tbody>
                 {sortedLoans.map((item) => (
-                  <tr>
+                  <tr key={item.id}>
                     <td>{item.id}</td>
                     <td>{item.equipment_id}</td>
                     <td>{grabName(item.equipment_id)}</td>

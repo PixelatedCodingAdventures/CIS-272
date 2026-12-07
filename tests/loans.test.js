@@ -78,19 +78,29 @@ describe("Test for loanControllers.js", () => {
   });
 
   test("Database failure returns 500 for getBorrowerActiveLoans", async () => {
-    const req = {};
-    let res = makeMockRes();
-    await returnEquipment(req, res);
+    db.execute.mockRejectedValueOnce(new Error("Database connection failed"));
+    const req = { params: { borrower_id: 25 } };
+    const res = makeMockRes();
+    await getBorrowerActiveLoans(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "An internal server error occurred.",
+    });
+    expect(db.execute).toHaveBeenCalledTimes(1);
   });
 
   test("Database failure returns 500 for getBorrowerLoanHistory", async () => {
-    const req = {};
-    let res = makeMockRes();
-    await returnEquipment(req, res);
+    db.execute.mockRejectedValueOnce(new Error("Database connection failed"));
+    const req = { params: { borrower_id: 25 } };
+    const res = makeMockRes();
+    await getBorrowerLoanHistory(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "An internal server error occurred.",
+    });
+    expect(db.execute).toHaveBeenCalledTimes(1);
   });
   (test("getOverdueLoans grabs all overdue loans", async () => {
     const mockData = [
@@ -165,10 +175,10 @@ describe("Test for loanControllers.js", () => {
       const body = res.json.mock.calls[0][0];
 
       expect(res.status).toHaveBeenCalledWith(404);
-      expect(body).toEqual({ message: "Equipment not found." });
+      expect(body).toEqual({ error: "Equipment not found." });
     }));
 
-  test("getEquipmentHistory throws 404 when it finds no loan history for specific id", async () => {
+  test("getEquipmentHistory returns 200 when equipment has no loan history", async () => {
     db.execute
       .mockResolvedValueOnce([
         [
@@ -285,9 +295,9 @@ describe("Test for loanControllers.js", () => {
 
     const body = res.json.mock.calls[0][0];
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(body).toEqual({ message: "No active loans with the id provided." });
+    expect(body).toEqual({ error: "No active loans with the id provided." });
   });
-  test("returnEquipment returns 406 for invalid condition", async () => {
+  test("returnEquipment returns 400 for invalid condition", async () => {
     db.getConnection = jest.fn().mockResolvedValue({
       beginTransaction: jest.fn(),
       commit: jest.fn(),
@@ -327,9 +337,9 @@ describe("Test for loanControllers.js", () => {
     await returnEquipment(req, res);
 
     const body = res.json.mock.calls[0][0];
-    expect(res.status).toHaveBeenCalledWith(406);
+    expect(res.status).toHaveBeenCalledWith(400);
     expect(body).toEqual({
-      message: "Invalid return condition.",
+      error: "Invalid return condition.",
     });
   });
   test("returnEquipment returns checked out equipment", async () => {
@@ -603,7 +613,7 @@ describe("Test for loanControllers.js", () => {
     // Verify the request is rejected.
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith({
-      message: "Condition notes must be text.",
+      error: "Condition notes must be text.",
     });
 
     // Only the initial loan lookup should execute.
@@ -643,7 +653,7 @@ describe("Test for loanControllers.js", () => {
 
     const body = res.json.mock.calls[0][0];
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(body).toEqual({ message: "Equipment not found." });
+    expect(body).toEqual({ error: "Equipment not found." });
   });
 
   test("checkoutEquipment throws 409 for equipment being checked out", async () => {
@@ -684,7 +694,7 @@ describe("Test for loanControllers.js", () => {
 
     const body = res.json.mock.calls[0][0];
     expect(res.status).toHaveBeenCalledWith(409);
-    expect(body).toEqual({ message: "Equipment is not available." });
+    expect(body).toEqual({ error: "Equipment is not available." });
   });
 
   test("checkoutEquipment rejects equipment marked for maintenance", async () => {
@@ -719,7 +729,7 @@ describe("Test for loanControllers.js", () => {
 
     expect(res.status).toHaveBeenCalledWith(409);
     expect(res.json).toHaveBeenCalledWith({
-      message: "Equipment is not available.",
+      error: "Equipment is not available.",
     });
   });
 
@@ -764,7 +774,7 @@ describe("Test for loanControllers.js", () => {
 
     const body = res.json.mock.calls[0][0];
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(body).toEqual({ message: "Borrower not found." });
+    expect(body).toEqual({ error: "Borrower not found." });
   });
 
   test("checkoutEquipment checks out available equipment to existing user", async () => {
@@ -868,43 +878,64 @@ describe("Test for loanControllers.js", () => {
     // Verify that database errors do not expose internal details.
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({
-      message: "An internal server error occurred.",
+      error: "An internal server error occurred.",
     });
   });
 
-  test("getBorrowerActiveLoans throws 404 for no id", async () => {
-    db.execute.mockResolvedValue([[]]);
+  test("getBorrowerActiveLoans returns 400 for missing borrower id", async () => {
+    const res = makeMockRes();
+    await getBorrowerActiveLoans({ params: {} }, res);
 
-    const req = {
-      params: {},
-    };
-    let res = makeMockRes();
-    await getBorrowerActiveLoans(req, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: "A borrower id is required." });
+    expect(db.execute).not.toHaveBeenCalled();
+  });
 
-    const body = res.json.mock.calls[0][0];
+  test("getBorrowerActiveLoans returns 200 when user has no loans", async () => {
+    db.execute
+      .mockResolvedValueOnce([[], []])
+      .mockResolvedValueOnce([[{ id: 25 }], []]);
+
+    const res = makeMockRes();
+    await getBorrowerActiveLoans({ params: { borrower_id: 25 } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith([]);
+    expect(db.execute).toHaveBeenNthCalledWith(
+      2,
+      "SELECT id FROM users WHERE id = ?",
+      [25],
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      1,
+      "SELECT * FROM loans WHERE borrower_id = ? AND active_equipment_id IS NOT NULL",
+      [25],
+    );
+  });
+
+  test("getBorrowerActiveLoans returns 404 when user does not exist", async () => {
+    db.execute
+      .mockResolvedValueOnce([[], []])
+      .mockResolvedValueOnce([[], []]);
+
+    const res = makeMockRes();
+    await getBorrowerActiveLoans({ params: { borrower_id: 25 } }, res);
 
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(body).toEqual({ message: "A borrower id is required." });
+    expect(res.json).toHaveBeenCalledWith({ error: "User not found." });
+    expect(db.execute).toHaveBeenNthCalledWith(
+      2,
+      "SELECT id FROM users WHERE id = ?",
+      [25],
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      1,
+      "SELECT * FROM loans WHERE borrower_id = ? AND active_equipment_id IS NOT NULL",
+      [25],
+    );
   });
-  test("getBorrowerActiveLoans throws 404 for no active loans found", async () => {
-    db.execute.mockResolvedValue([[]]);
 
-    const req = {
-      params: {
-        borrower_id: 19,
-      },
-    };
-    let res = makeMockRes();
-    await getBorrowerActiveLoans(req, res);
-
-    const body = res.json.mock.calls[0][0];
-
-    expect(res.status).toHaveBeenCalledWith(404);
-    expect(body).toEqual({
-      message: "There is no active loans for that borrower.",
-    });
-  });
-  test("getBorrowerActiveLoans throws 200 for finding loans", async () => {
+  test("getBorrowerActiveLoans returns loans for an existing user", async () => {
     const mockData = [
       {
         id: 803,
@@ -920,69 +951,82 @@ describe("Test for loanControllers.js", () => {
         return_condition_notes: null,
       },
     ];
-    const expectedData = [
-      {
-        id: 803,
-        borrower_id: 25,
-        equipment_id: 19,
-        checkout_date: "2026-11-07 15:09:46",
-        due_date: "2026-11-08",
-        return_date: null,
-        return_condition: null,
-        active_equipment_id: 19,
-        created_at: "2026-11-07 15:09:46",
-        updated_at: "2026-11-07 15:09:46",
-        return_condition_notes: null,
-      },
-    ];
-    db.execute.mockResolvedValue([mockData]);
 
-    const req = {
-      params: {
-        borrower_id: 19,
-      },
-    };
-    let res = makeMockRes();
-    await getBorrowerActiveLoans(req, res);
+    db.execute
+      .mockResolvedValueOnce([mockData, []])
+      .mockResolvedValueOnce([[{ id: 25 }], []]);
 
-    const body = res.json.mock.calls[0][0];
+    const res = makeMockRes();
+    await getBorrowerActiveLoans({ params: { borrower_id: 25 } }, res);
 
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(body).toEqual(expectedData);
+    expect(res.json).toHaveBeenCalledWith(mockData);
+    expect(db.execute).toHaveBeenNthCalledWith(
+      2,
+      "SELECT id FROM users WHERE id = ?",
+      [25],
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      1,
+      "SELECT * FROM loans WHERE borrower_id = ? AND active_equipment_id IS NOT NULL",
+      [25],
+    );
   });
-  test("getBorrowerLoanHistory throws 404 for no id", async () => {
-    db.execute.mockResolvedValue([[]]);
 
-    const req = {
-      params: {},
-    };
-    let res = makeMockRes();
-    await getBorrowerLoanHistory(req, res);
+  test("getBorrowerLoanHistory returns 400 for missing borrower id", async () => {
+    const res = makeMockRes();
+    await getBorrowerLoanHistory({ params: {} }, res);
 
-    const body = res.json.mock.calls[0][0];
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: "A borrower id is required." });
+    expect(db.execute).not.toHaveBeenCalled();
+  });
+
+  test("getBorrowerLoanHistory returns 200 when user has no loans", async () => {
+    db.execute
+      .mockResolvedValueOnce([[{ id: 25 }], []])
+      .mockResolvedValueOnce([[], []]);
+
+    const res = makeMockRes();
+    await getBorrowerLoanHistory({ params: { borrower_id: 25 } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith([]);
+    expect(db.execute).toHaveBeenNthCalledWith(
+      1,
+      "SELECT id FROM users WHERE id = ?",
+      [25],
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      2,
+      "SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC",
+      [25],
+    );
+  });
+
+  test("getBorrowerLoanHistory returns 404 when user does not exist", async () => {
+    db.execute
+      .mockResolvedValueOnce([[], []])
+      .mockResolvedValueOnce([[], []]);
+
+    const res = makeMockRes();
+    await getBorrowerLoanHistory({ params: { borrower_id: 25 } }, res);
 
     expect(res.status).toHaveBeenCalledWith(404);
-    expect(body).toEqual({ message: "A borrower id is required." });
+    expect(res.json).toHaveBeenCalledWith({ error: "User not found." });
+    expect(db.execute).toHaveBeenNthCalledWith(
+      1,
+      "SELECT id FROM users WHERE id = ?",
+      [25],
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      2,
+      "SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC",
+      [25],
+    );
   });
-  test("getBorrowerLoanHistory throws 404 for no active loans found", async () => {
-    db.execute.mockResolvedValue([[]]);
 
-    const req = {
-      params: {
-        borrower_id: 19,
-      },
-    };
-    let res = makeMockRes();
-    await getBorrowerLoanHistory(req, res);
-
-    const body = res.json.mock.calls[0][0];
-
-    expect(res.status).toHaveBeenCalledWith(404);
-    expect(body).toEqual({
-      message: "There is no loan history for that borrower.",
-    });
-  });
-  test("getBorrowerLoanHistory throws 200 for finding loans", async () => {
+  test("getBorrowerLoanHistory returns loans for an existing user", async () => {
     const mockData = [
       {
         id: 804,
@@ -998,34 +1042,26 @@ describe("Test for loanControllers.js", () => {
         return_condition_notes: null,
       },
     ];
-    const expectedData = [
-      {
-        id: 804,
-        borrower_id: 25,
-        equipment_id: 392,
-        checkout_date: "2026-10-13 18:12:56",
-        due_date: "2026-10-23",
-        return_date: null,
-        return_condition: null,
-        active_equipment_id: 392,
-        created_at: "2026-11-12 19:12:56",
-        updated_at: "2026-11-12 19:12:56",
-        return_condition_notes: null,
-      },
-    ];
-    db.execute.mockResolvedValue([mockData]);
 
-    const req = {
-      params: {
-        borrower_id: 19,
-      },
-    };
-    let res = makeMockRes();
-    await getBorrowerLoanHistory(req, res);
+    db.execute
+      .mockResolvedValueOnce([[{ id: 25 }], []])
+      .mockResolvedValueOnce([mockData, []]);
 
-    const body = res.json.mock.calls[0][0];
+    const res = makeMockRes();
+    await getBorrowerLoanHistory({ params: { borrower_id: 25 } }, res);
 
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(body).toEqual(expectedData);
+    expect(res.json).toHaveBeenCalledWith(mockData);
+    expect(db.execute).toHaveBeenNthCalledWith(
+      1,
+      "SELECT id FROM users WHERE id = ?",
+      [25],
+    );
+    expect(db.execute).toHaveBeenNthCalledWith(
+      2,
+      "SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC",
+      [25],
+    );
   });
+
 });

@@ -123,7 +123,7 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
       expect(res.status).toHaveBeenCalledWith(500);
 
       expect(res.json).toHaveBeenCalledWith({
-        message: "An internal server error occurred.",
+        error: "An internal server error occurred.",
       });
     } finally {
       consoleSpy.mockRestore();
