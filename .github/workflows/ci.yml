@@ -62,6 +62,9 @@ jobs:
       - name: Run date regression tests
         run: npm run test:dates
 
+      - name: Run loan display tests
+        run: npm run test:loan-display
+
       - name: Run linter
         run: npm run lint
 

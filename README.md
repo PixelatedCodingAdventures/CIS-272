@@ -123,6 +123,8 @@ Run all automated tests locally:
 
 ```
 npm test -- --runInBand
+npm run test:dates
+npm run test:loan-display
 ```
 
 Run all automated tests inside Docker:

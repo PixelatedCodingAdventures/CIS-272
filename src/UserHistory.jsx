@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
+import { findEquipment, sortLoansByCheckoutDate } from "./utils/loanDisplay.mjs";
 
 import { api } from "./api";
 
@@ -17,18 +18,6 @@ const UserHistory = () => {
     if (!condition) return "N/A";
 
     return condition;
-  };
-
-  const grabName = (id) => {
-    const targetName = equipment.find((equipment) => equipment.id === id);
-
-    return targetName?.name ?? "N/A";
-  };
-
-  const grabAssetTag = (id) => {
-    const targetAssetTag = equipment.find((equipment) => equipment.id === id);
-
-    return targetAssetTag?.asset_tag ?? "N/A";
   };
 
   const handleChange = (e) => {
@@ -73,10 +62,7 @@ const UserHistory = () => {
     }
   };
 
-  // Sort checkout timestamps from newest to oldest.
-  const sortedLoans = [...loans].sort((a, b) => {
-    return b.checkout_date.localeCompare(a.checkout_date);
-  });
+  const sortedLoans = sortLoansByCheckoutDate(loans);
 
   return (
     <div>
@@ -122,18 +108,21 @@ const UserHistory = () => {
                 </tr>
               </thead>
               <tbody>
-                {sortedLoans.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.id}</td>
-                    <td>{item.equipment_id}</td>
-                    <td>{grabName(item.equipment_id)}</td>
-                    <td>{grabAssetTag(item.equipment_id)}</td>
-                    <td>{formatDate(item.checkout_date)}</td>
-                    <td>{formatDate(item.due_date)}</td>
-                    <td>{formatDate(item.return_date)}</td>
-                    <td>{formatCondition(item.return_condition)}</td>
-                  </tr>
-                ))}
+                {sortedLoans.map((loan) => {
+                  const item = findEquipment(equipment, loan.equipment_id);
+                  return (
+                    <tr key={loan.id}>
+                      <td>{loan.id}</td>
+                      <td>{loan.equipment_id}</td>
+                      <td>{item?.name ?? "N/A"}</td>
+                      <td>{item?.asset_tag ?? "N/A"}</td>
+                      <td>{formatDate(loan.checkout_date)}</td>
+                      <td>{formatDate(loan.due_date)}</td>
+                      <td>{formatDate(loan.return_date)}</td>
+                      <td>{formatCondition(loan.return_condition)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}
