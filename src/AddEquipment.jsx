@@ -1,6 +1,8 @@
 
 import React, { useState } from "react";
 
+import { api } from "./api";
+
 const AddEquipment = () => {
     const [formData, setFormData] = useState({
         name: "",
@@ -31,43 +33,28 @@ const AddEquipment = () => {
         setMessage("");
         setError("");
 
-        try {
-            const response = await fetch(
-                "http://localhost:3000/equipment",
-                {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(formData)
-                }
-            );
+       try {
+    const data = await api("/equipment", {
+        method: "POST",
+        body: formData
+    });
 
-            const data = await response.json();
+    setMessage("Equipment added successfully!");
 
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Failed to add equipment"
-                );
-            }
+    setFormData({
+        name: "",
+        asset_tag: "",
+        description: "",
+        location: "",
+        status: "available",
+        equipment_condition: "good"
+    });
 
-            setMessage("Equipment added successfully!");
-
-            setFormData({
-                name: "",
-                asset_tag: "",
-                description: "",
-                location: "",
-                status: "available",
-                equipment_condition: "good"
-            });
-
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setLoading(false);
-        }
+} catch (error) {
+    setError(error.message);
+} finally {
+    setLoading(false);
+}
     };
 
     return (

@@ -5,6 +5,10 @@ import { formatDate } from "./utils/dates.mjs";
  * Displays active equipment loans for authorized staff.
  * Staff will use this page to select equipment for check-in.
  */
+
+import { api } from "./api";
+
+
 export default function CheckInEquipment() {
   const [loans, setLoans] = useState([]);
   // Track the loan selected by staff for equipment check-in.
@@ -25,22 +29,16 @@ export default function CheckInEquipment() {
   useEffect(() => {
     // Retrieve active loans when the component first loads.
     async function fetchActiveLoans() {
-      try {
-        const response = await fetch("http://localhost:3000/loans/active", {
-          credentials: "include",
-        });
+    try {
+    const data = await api("/loans/active");
 
-        if (!response.ok) {
-          throw new Error("Failed to retrieve active equipment loans.");
-        }
+    setLoans(data);
 
-        const data = await response.json();
-        setLoans(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+} catch (err) {
+    setError(err.message);
+} finally {
+    setLoading(false);
+}
     }
 
     fetchActiveLoans();
@@ -59,41 +57,31 @@ export default function CheckInEquipment() {
     setError("");
     setSuccess("");
 
-    try {
-      // Use the loan's primary key, not the equipment ID.
-      const response = await fetch(
-        `http://localhost:3000/loans/${selectedLoan.id}/return`,
-        {
-          method: "PATCH",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ condition, conditionNotes }),
-        },
-      );
+  try {
+  // Use the loan's primary key, not the equipment ID.
+  await api(`/loans/${selectedLoan.id}/return`, {
+    method: "PATCH",
+    body: { condition, conditionNotes },
+  });
 
-      if (!response.ok) {
-        throw new Error("Failed to check in equipment.");
-      }
+  // Remove the completed loan from the active-loans table.
+  setLoans((currentLoans) =>
+    currentLoans.filter((loan) => loan.id !== selectedLoan.id),
+  );
 
-      // Remove the completed loan from the active-loans table.
-      setLoans((currentLoans) =>
-        currentLoans.filter((loan) => loan.id !== selectedLoan.id),
-      );
+  // Reset the form after a successful return.
+  setSelectedLoan(null);
 
-      // Reset the form after a successful return.
-      setSelectedLoan(null);
-      // Clear the optional notes after a successful check-in.
-      setConditionNotes("");
-      setCondition("");
+  // Clear the optional notes after a successful check-in.
+  setConditionNotes("");
+  setCondition("");
 
-      setSuccess("Equipment checked in successfully!");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSubmitting(false);
-    }
+  setSuccess("Equipment checked in successfully!");
+} catch (err) {
+  setError(err.message);
+} finally {
+  setSubmitting(false);
+}
   }
 
   if (loading) {

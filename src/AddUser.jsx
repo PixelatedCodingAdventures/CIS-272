@@ -1,6 +1,8 @@
 
 import React, { useState } from "react";
 
+import { api } from "./api";
+
 
 const Users = () => {
 
@@ -26,34 +28,24 @@ const Users = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        try {
-            const response = await fetch("http://localhost:3000/users", {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(formData)
-            });
+       try {
+    await api("/users", {
+        method: "POST",
+        body: formData
+    });
 
-            const data = await response.json();
+    setMessage("User created successfully!");
 
-            if (!response.ok) {
-                throw new Error(data.error || "Failed to create user");
-            }
+    setFormData({
+        name: "",
+        email: "",
+        password: "",
+        role: "borrower"
+    });
 
-            setMessage("User created successfully!");
-
-            setFormData({
-                name: "",
-                email: "",
-                password: "",
-                role: "borrower"
-            });
-
-        } catch (error) {
-            setMessage(error.message);
-        }
+} catch (error) {
+    setMessage(error.message);
+}
     };
 
     return (

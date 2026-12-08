@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 
+import { api } from "./api";
 
 const Checkout = () => {
 
@@ -26,38 +27,24 @@ const Checkout = () => {
         e.preventDefault();
         setMessage("")
         
-         try {
-            const API_URL = 'http://localhost:3000'
-            const response = await fetch(`${API_URL}/loans/checkout`, {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(formData)
-            })
+        try {
+    await api("/loans/checkout", {
+        method: "POST",
+        body: formData
+    });
 
-            const data = await response.json();
+    setMessage("Checked out successfully!");
 
-            if(!response.ok) {
-                
-                throw new Error(data.message || "Failed to checkout.");
-                
-                
-            }
+    setFormData({
+        equipment_id: 0,
+        borrower_id: 0,
+        due_date: ""
+    });
 
-            setMessage("Checked out successfully!")
-
-            setFormData({
-                equipment_id: 0,
-                borrower_id: 0,
-                due_date: ""
-            })
-            
-        } catch (error) {
-            setMessage(error.toString())
-            console.log(error)
-        }
+} catch (error) {
+    setMessage(error.message);
+    console.log(error);
+}
             
         //console.log(formData)
     }

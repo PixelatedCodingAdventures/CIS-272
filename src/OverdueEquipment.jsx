@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
 
+import { api } from "./api";
+
 function OverdueEquipment() {
   const [loans, setLoans] = useState([]);
   const [sortOrder, setSortOrder] = useState("desc");
@@ -10,22 +12,14 @@ function OverdueEquipment() {
   useEffect(() => {
     async function fetchOverdueEquipment() {
       try {
-        const response = await fetch("http://localhost:3000/loans/overdue", {
-          method: "GET",
-          credentials: "include",
-        });
+  const data = await api("/loans/overdue");
 
-        if (!response.ok) {
-          throw new Error("Failed to load overdue equipment.");
-        }
-
-        const data = await response.json();
-        setLoans(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+  setLoans(data);
+} catch (err) {
+  setError(err.message);
+} finally {
+  setLoading(false);
+}
     }
 
     fetchOverdueEquipment();

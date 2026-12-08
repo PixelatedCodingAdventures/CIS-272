@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
 
+import { api } from "./api";
+
+
 const UserHistory = () => {
   const [loans, setLoans] = useState([]);
   const [equipment, setEquipment] = useState([]);
@@ -44,38 +47,17 @@ const UserHistory = () => {
     setMessage("Loading...");
 
     try {
-      const API_URL = "http://localhost:3000";
+      
 
-      const response1 = await fetch(
-        `${API_URL}/loans/borrower/history/${formData.borrower_id}`,
-        {
-          method: "GET",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        },
-      );
+      const data1 = await api(
+  `/loans/borrower/history/${formData.borrower_id}`
+);
 
-      const data1 = await response1.json();
+     
 
-      if (!response1.ok) {
-        throw new Error(data1.error || "Failed to grab data.");
-      }
+     const data2 = await api("/equipment");
 
-      const response2 = await fetch(`${API_URL}/equipment`, {
-        method: "GET",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      const data2 = await response2.json();
-
-      if (!response2.ok) {
-        throw new Error(data2.error || "Failed to grab data.");
-      }
+     
 
       setLoans(data1);
       setEquipment(data2);

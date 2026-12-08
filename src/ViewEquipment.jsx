@@ -1,6 +1,8 @@
 
 import React, { useState, useEffect } from "react";
 
+import { api } from "./api";
+
 const ViewEquipment = () => {
     const [equipment, setEquipment] = useState([]);
     const [editingId, setEditingId] = useState(null);
@@ -12,26 +14,16 @@ const ViewEquipment = () => {
 
 useEffect(() => {
     const fetchEquipment = async () => {
-        try {
-            const response = await fetch(
-                "http://localhost:3000/equipment",
-                {
-                    credentials: "include"
-                }
-            );
+      try {
+    const data = await api("/equipment");
 
-            if (!response.ok) {
-                throw new Error("Failed to fetch equipment");
-            }
+    setEquipment(data);
 
-            const data = await response.json();
-            setEquipment(data);
-
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setLoading(false);
-        }
+} catch (error) {
+    setError(error.message);
+} finally {
+    setLoading(false);
+}
     };
 
     fetchEquipment();
@@ -58,55 +50,36 @@ useEffect(() => {
         setError("");
         setMessage("");
 
-        try {
-            const response = await fetch(
-                `http://localhost:3000/equipment/${id}`,
-                {
-                    
-                    method: "PUT",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                        
-                    },
-                    
-                    body: JSON.stringify({
-                        name: editData.name,
-                        asset_tag: editData.asset_tag,
-                        description: editData.description,
-                        location: editData.location,
-                        status: editData.status,
-                        equipment_condition:
-                            editData.equipment_condition
-                    })
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Failed to update equipment"
-                );
-            }
-
-            setEquipment((prev) =>
-                prev.map((item) =>
-                    item.id === id
-                        ? { ...item, ...editData }
-                        : item
-                )
-            );
-
-            setEditingId(null);
-            setEditData({});
-            setMessage("Equipment updated successfully!");
-
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setSaving(false);
+    try {
+    await api(`/equipment/${id}`, {
+        method: "PUT",
+        body: {
+            name: editData.name,
+            asset_tag: editData.asset_tag,
+            description: editData.description,
+            location: editData.location,
+            status: editData.status,
+            equipment_condition: editData.equipment_condition
         }
+    });
+
+    setEquipment((prev) =>
+        prev.map((item) =>
+            item.id === id
+                ? { ...item, ...editData }
+                : item
+        )
+    );
+
+    setEditingId(null);
+    setEditData({});
+    setMessage("Equipment updated successfully!");
+
+} catch (error) {
+    setError(error.message);
+} finally {
+    setSaving(false);
+}
     };
 
     const handleDelete = async (id) => {
@@ -120,34 +93,22 @@ useEffect(() => {
         setError("");
         setMessage("");
 
-        try {
-            const response = await fetch(
-                `http://localhost:3000/equipment/${id}`,
-                {
-                    method: "DELETE",
-                    credentials: "include"
-                }
-            );
+      try {
+    await api(`/equipment/${id}`, {
+        method: "DELETE"
+    });
 
-            const data = await response.json();
+    setEquipment((prev) =>
+        prev.filter((item) => item.id !== id)
+    );
 
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Failed to delete equipment"
-                );
-            }
+    setMessage("Equipment deleted successfully!");
 
-            setEquipment((prev) =>
-                prev.filter((item) => item.id !== id)
-            );
-
-            setMessage("Equipment deleted successfully!");
-
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setSaving(false);
-        }
+} catch (error) {
+    setError(error.message);
+} finally {
+    setSaving(false);
+}
     };
 
     const handleCancel = () => {
