@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { formatDate, formatDateTime } from "./utils/dates.mjs";
 
-const API_URL = "http://localhost:3000";
+import { api } from "./api";
 
 function EquipmentHistoryPage() {
   const [equipment, setEquipment] = useState([]);
@@ -16,22 +16,15 @@ function EquipmentHistoryPage() {
   // Load equipment inventory.
   useEffect(() => {
     async function loadEquipment() {
-      try {
-        const response = await fetch(`${API_URL}/equipment`, {
-          credentials: "include",
-        });
+     try {
+  const data = await api("/equipment");
 
-        if (!response.ok) {
-          throw new Error("Failed to load equipment.");
-        }
-
-        const data = await response.json();
-        setEquipment(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
+  setEquipment(data);
+} catch (err) {
+  setError(err.message);
+} finally {
+  setLoading(false);
+}
     }
 
     loadEquipment();
@@ -49,31 +42,22 @@ function EquipmentHistoryPage() {
       setHistory([]);
 
       try {
-        const response = await fetch(
-          `${API_URL}/equipment/${selectedEquipment.id}/history`,
-          {
-            credentials: "include",
-          },
-        );
+  const data = await api(
+    `/equipment/${selectedEquipment.id}/history`
+  );
 
-        if (!response.ok) {
-          throw new Error("Failed to load equipment history.");
-        }
-
-        const data = await response.json();
-
-        if (!cancelled) {
-          setHistory(data);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setHistoryError(err.message);
-        }
-      } finally {
-        if (!cancelled) {
-          setHistoryLoading(false);
-        }
-      }
+  if (!cancelled) {
+    setHistory(data);
+  }
+} catch (err) {
+  if (!cancelled) {
+    setHistoryError(err.message);
+  }
+} finally {
+  if (!cancelled) {
+    setHistoryLoading(false);
+  }
+}
     }
 
     loadHistory();

@@ -1,22 +1,20 @@
 import { useEffect, useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
 
+import { api } from "./api";
+
 export default function MyLoans() {
   const [loans, setLoans] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/loans/my", {
-      credentials: "include",
-    })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to load loans");
-        setLoans(data.loans);
-        setMessage(data.message || "");
-      })
-      .catch((err) => setError(err.message));
+    api("/loans/my")
+  .then((data) => {
+    setLoans(data.loans);
+    setMessage(data.message || "");
+  })
+  .catch((err) => setError(err.message));
   }, []);
 
   if (error) return <p>{error}</p>;

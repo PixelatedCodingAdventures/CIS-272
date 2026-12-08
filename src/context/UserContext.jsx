@@ -3,35 +3,27 @@ import { createContext, useContext, useState, useEffect } from "react";
 
 const UserContext = createContext(null);
 
+import { api } from "../api";
+
+
 export const UserProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const checkSession = async () => {
-            try {
-                const response = await fetch(
-                    "http://localhost:3000/session",
-                    {
-                        credentials: "include"
-                    }
-                );
+           try {
+    const data = await api("/session");
 
-                if (!response.ok) {
-                    throw new Error("Session check failed");
-                }
+    setUser(data.loggedIn ? data.user : null);
 
-                const data = await response.json();
+} catch (error) {
+    console.error(error);
+    setUser(null);
 
-                setUser(data.loggedIn ? data.user : null);
-
-            } catch (error) {
-                console.error(error);
-                setUser(null);
-
-            } finally {
-                setLoading(false);
-            }
+} finally {
+    setLoading(false);
+}
         };
 
         checkSession();

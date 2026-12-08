@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { useUser } from "./context/UserContext";
 import { useNavigate } from 'react-router-dom';
 
+import { api } from "./api";
+
 const Logout = () => {
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
@@ -14,33 +16,21 @@ const Logout = () => {
         setMessage("");
 
         try {
-            const response = await fetch(
-                "http://localhost:3000/logout",
-                {
-                    method: "POST",
-                    credentials: "include"
-                }
-            );
+    await api("/logout", {
+        method: "POST"
+    });
 
-            const data = await response.json();
+    setMessage("Logged out successfully!");
+    setUser(null);
 
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Logout failed"
-                );
-            }
+    // Redirect to login page
+    navigate("/login");
 
-            setMessage("Logged out successfully!");
-            setUser(null);
-            navigate('/login');
-            // Redirect to login page
-      
-
-        } catch (error) {
-            setMessage(error.message);
-        } finally {
-            setLoading(false);
-        }
+} catch (error) {
+    setMessage(error.message);
+} finally {
+    setLoading(false);
+}
     };
 
     return (

@@ -31,6 +31,7 @@
     "preview": "vite preview",
     "start": "node server.js",
     "migrate": "node migrate.js",
+    "seed": "node seed.js",
     "test": "dotenv run -- jest",
     "test:dates": "node --test tests/dates.node.mjs",
     "lint": "eslint ."

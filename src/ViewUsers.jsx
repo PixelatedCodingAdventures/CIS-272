@@ -1,6 +1,8 @@
 
 import React, { useState, useEffect } from "react";
 
+import { api } from "./api";
+
 const ViewUsers = () => {
     const [users, setUsers] = useState([]);
     const [editingId, setEditingId] = useState(null);
@@ -11,25 +13,16 @@ const ViewUsers = () => {
 
     useEffect(() => {
         const fetchUsers = async () => {
-            try {
-                const response = await fetch(
-                    "http://localhost:3000/users", {
+          try {
+    const data = await api("/users");
 
-                    credentials: "include"
-                })
+    setUsers(data);
 
-                if (!response.ok) {
-                    throw new Error("Failed to fetch users");
-                }
-
-                const data = await response.json();
-                setUsers(data);
-
-            } catch (error) {
-                setError(error.message);
-            } finally {
-                setLoading(false);
-            }
+} catch (error) {
+    setError(error.message);
+} finally {
+    setLoading(false);
+}
         };
 
         fetchUsers();
@@ -57,49 +50,34 @@ const ViewUsers = () => {
         setSaving(true);
         setError("");
 
-        try {
-            const response = await fetch(
-                `http://localhost:3000/users/${id}`,
-                {
-                    method: "PUT",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        name: editData.name,
-                        email: editData.email,
-                        role: editData.role,
-                        is_active: editData.is_active
-                    })
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Failed to update user"
-                );
-            }
-
-            // Update the React table without reloading
-            setUsers((prev) =>
-                prev.map((user) =>
-                    user.id === id
-                        ? { ...user, ...editData }
-                        : user
-                )
-            );
-
-            setEditingId(null);
-            setEditData({});
-
-        } catch (error) {
-            setError(error.message);
-        } finally {
-            setSaving(false);
+       try {
+    await api(`/users/${id}`, {
+        method: "PUT",
+        body: {
+            name: editData.name,
+            email: editData.email,
+            role: editData.role,
+            is_active: editData.is_active
         }
+    });
+
+    // Update the React table without reloading
+    setUsers((prev) =>
+        prev.map((user) =>
+            user.id === id
+                ? { ...user, ...editData }
+                : user
+        )
+    );
+
+    setEditingId(null);
+    setEditData({});
+
+} catch (error) {
+    setError(error.message);
+} finally {
+    setSaving(false);
+}
     };
 
     const handleCancel = () => {
@@ -120,30 +98,19 @@ const ViewUsers = () => {
     if (!window.confirm("Are you sure you want to delete this user?")) {
         return;
     }
+try {
+    await api(`/users/${id}`, {
+        method: "DELETE"
+    });
 
-    try {
-        const response = await fetch(
-            `http://localhost:3000/users/${id}`,
-            {
-                method: "DELETE",
-                credentials: "include"
-            }
-        );
+    // Remove deleted user from React state
+    setUsers((prev) =>
+        prev.filter((user) => user.id !== id)
+    );
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "Failed to delete user");
-        }
-
-        // Remove deleted user from React state
-        setUsers((prev) =>
-            prev.filter((user) => user.id !== id)
-        );
-
-    } catch (error) {
-        setError(error.message);
-    }
+} catch (error) {
+    setError(error.message);
+}
 };
 
 
