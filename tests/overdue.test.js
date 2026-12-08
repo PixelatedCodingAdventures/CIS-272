@@ -20,7 +20,7 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
     };
   });
 
-  test("calculates the correct number of days overdue", async () => {
+  test("returns overdue loan rows from the database", async () => {
     const loans = [
       {
         id: 1,
@@ -40,6 +40,9 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
 
     await getOverdueLoans(req, res);
 
+    expect(pool.query.mock.calls[0][0]).toMatch(
+      /DATEDIFF\s*\(\s*CURDATE\(\)\s*,\s*l\.due_date\s*\)\s+AS\s+days_overdue/i,
+    );
     expect(res.status).toHaveBeenCalledWith(200);
 
     expect(res.json).toHaveBeenCalledWith(
@@ -68,7 +71,7 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
     expect(res.json).toHaveBeenCalledWith([]);
   });
 
-  test("excludes loans that are not overdue", async () => {
+  test("queries only loans past their due date", async () => {
     pool.query.mockResolvedValue([[], []]);
 
     await getOverdueLoans(req, res);
@@ -81,7 +84,7 @@ describe("Epic 4 - Overdue Equipment Tracking", () => {
     expect(res.json).toHaveBeenCalledWith([]);
   });
 
-  test("sorts most overdue equipment first", async () => {
+  test("requests overdue loans sorted by days overdue", async () => {
     const loans = [
       { id: 1, days_overdue: 30 },
       { id: 2, days_overdue: 15 },
