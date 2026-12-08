@@ -39,25 +39,24 @@ const ActiveUserLoans = () => {
     setLoans([]);
     setMessage("Loading...");
 
- try {
-  const data1 = await api(
-    `/loans/borrower/${formData.borrower_id}`
-  );
+    try {
+      const loansData = await api(
+        `/loans/borrower/${formData.borrower_id}`,
+      );
+      const equipmentData = await api("/equipment");
 
-  const data2 = await api("/equipment");
+      setEquipment(equipmentData);
+      setLoans(loansData);
 
-  setEquipment(data2);
-  setLoans(data1);
-
-  if (data1.length === 0) {
-    setMessage("User does not have any active loans.");
-  } else {
-    setMessage(null);
-  }
-} catch (error) {
-  console.error(error);
-  setMessage(error.message);
-}
+      if (loansData.length === 0) {
+        setMessage("User does not have any active loans.");
+      } else {
+        setMessage(null);
+      }
+    } catch (error) {
+      console.error(error);
+      setMessage(error.message);
+    }
   };
 
   // Sort checkout timestamps from newest to oldest.
