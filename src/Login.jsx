@@ -3,6 +3,10 @@ import React, { useState } from "react";
 import { useUser } from "./context/UserContext";
 import { useNavigate } from 'react-router-dom';
 
+
+import { api } from "./api";
+
+
 const Login = () => {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -15,39 +19,24 @@ const Login = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        try {
-            const response = await fetch(
-                "http://localhost:3000/login",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    credentials: "include",
-                    body: JSON.stringify({
-                        email,
-                        password
-                    })
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.error || "Login failed"
-                );
-            }
-
-            setMessage("Logged in successfully!");
-            setPassword("");
-  setUser(data.user);
-
-  navigate("/");
-
-        } catch (error) {
-            setMessage(error.message);
+      try {
+    const data = await api("/login", {
+        method: "POST",
+        body: {
+            email,
+            password
         }
+    });
+
+    setMessage("Logged in successfully!");
+    setPassword("");
+    setUser(data.user);
+
+    navigate("/");
+
+} catch (error) {
+    setMessage(error.message);
+}
     };
 
     return (

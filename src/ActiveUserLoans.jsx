@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
 
+import { api } from "./api";
+
 const ActiveUserLoans = () => {
   const [loans, setLoans] = useState([]);
   const [equipment, setEquipment] = useState([]);
@@ -37,52 +39,25 @@ const ActiveUserLoans = () => {
     setLoans([]);
     setMessage("Loading...");
 
-    try {
-      const API_URL = "http://localhost:3000";
+ try {
+  const data1 = await api(
+    `/loans/borrower/${formData.borrower_id}`
+  );
 
-      const response1 = await fetch(
-        `${API_URL}/loans/borrower/${formData.borrower_id}`,
-        {
-          method: "GET",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        },
-      );
+  const data2 = await api("/equipment");
 
-      const data1 = await response1.json();
+  setEquipment(data2);
+  setLoans(data1);
 
-      if (!response1.ok) {
-        throw new Error(data1.error || "Failed to grab data.");
-      }
-
-      const response2 = await fetch(`${API_URL}/equipment`, {
-        method: "GET",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-      const data2 = await response2.json();
-
-      if (!response2.ok) {
-        throw new Error(data2.error || "Failed to grab data.");
-      }
-
-      setEquipment(data2);
-      setLoans(data1);
-
-      if (data1.length === 0) {
-        setMessage("User does not have any active loans.");
-      } else {
-        setMessage(null);
-      }
-    } catch (error) {
-      console.error(error);
-      setMessage(error.message);
-    }
+  if (data1.length === 0) {
+    setMessage("User does not have any active loans.");
+  } else {
+    setMessage(null);
+  }
+} catch (error) {
+  console.error(error);
+  setMessage(error.message);
+}
   };
 
   // Sort checkout timestamps from newest to oldest.
