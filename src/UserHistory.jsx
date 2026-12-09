@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
-import { findEquipment, sortLoansByCheckoutDate } from "./utils/loanDisplay.mjs";
+import {
+  findEquipment,
+  sortLoansByCheckoutDate,
+} from "./utils/loanDisplay.mjs";
 
 import { api } from "./api";
-
 
 const UserHistory = () => {
   const [loans, setLoans] = useState([]);

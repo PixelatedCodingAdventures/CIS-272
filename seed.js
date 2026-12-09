@@ -46,7 +46,6 @@ async function seedDatabase() {
     await connection.commit();
 
     console.log("Database successfully seeded.");
-
   } catch (error) {
     if (connection) {
       await connection.rollback();
@@ -55,7 +54,6 @@ async function seedDatabase() {
     console.error("Database seeding failed:", error.message);
 
     process.exitCode = 1;
-
   } finally {
     if (connection) {
       connection.release();

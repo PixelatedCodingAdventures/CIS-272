@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
-import { findEquipment, sortLoansByCheckoutDate } from "./utils/loanDisplay.mjs";
+import {
+  findEquipment,
+  sortLoansByCheckoutDate,
+} from "./utils/loanDisplay.mjs";
 
 import { api } from "./api";
 
@@ -29,9 +32,7 @@ const ActiveUserLoans = () => {
     setMessage("Loading...");
 
     try {
-      const loansData = await api(
-        `/loans/borrower/${formData.borrower_id}`,
-      );
+      const loansData = await api(`/loans/borrower/${formData.borrower_id}`);
       const equipmentData = await api("/equipment");
 
       setEquipment(equipmentData);

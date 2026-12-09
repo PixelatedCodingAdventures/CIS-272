@@ -1,50 +1,44 @@
-
 import React, { useState } from "react";
 import { useUser } from "./context/UserContext";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 
 import { api } from "./api";
 
 const Logout = () => {
-    const [message, setMessage] = useState("");
-    const [loading, setLoading] = useState(false);
-    const { setUser } = useUser();
-    
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const { setUser } = useUser();
 
-    const handleLogout = async () => {
-        setLoading(true);
-        setMessage("");
+  const handleLogout = async () => {
+    setLoading(true);
+    setMessage("");
 
-        try {
-    await api("/logout", {
-        method: "POST"
-    });
+    try {
+      await api("/logout", {
+        method: "POST",
+      });
 
-    setMessage("Logged out successfully!");
-    setUser(null);
+      setMessage("Logged out successfully!");
+      setUser(null);
 
-    // Redirect to login page
-    navigate("/login");
+      // Redirect to login page
+      navigate("/login");
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-} catch (error) {
-    setMessage(error.message);
-} finally {
-    setLoading(false);
-}
-    };
+  return (
+    <div>
+      <button onClick={handleLogout} disabled={loading}>
+        {loading ? "Logging out..." : "Logout"}
+      </button>
 
-    return (
-        <div>
-            <button
-                onClick={handleLogout}
-                disabled={loading}
-            >
-                {loading ? "Logging out..." : "Logout"}
-            </button>
-
-            {message && <p>{message}</p>}
-        </div>
-    );
+      {message && <p>{message}</p>}
+    </div>
+  );
 };
 
 export default Logout;

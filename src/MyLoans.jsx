@@ -10,11 +10,11 @@ export default function MyLoans() {
 
   useEffect(() => {
     api("/loans/my")
-  .then((data) => {
-    setLoans(data.loans);
-    setMessage(data.message || "");
-  })
-  .catch((err) => setError(err.message));
+      .then((data) => {
+        setLoans(data.loans);
+        setMessage(data.message || "");
+      })
+      .catch((err) => setError(err.message));
   }, []);
 
   if (error) return <p>{error}</p>;

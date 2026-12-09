@@ -16,15 +16,15 @@ function EquipmentHistoryPage() {
   // Load equipment inventory.
   useEffect(() => {
     async function loadEquipment() {
-     try {
-  const data = await api("/equipment");
+      try {
+        const data = await api("/equipment");
 
-  setEquipment(data);
-} catch (err) {
-  setError(err.message);
-} finally {
-  setLoading(false);
-}
+        setEquipment(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
     }
 
     loadEquipment();
@@ -42,22 +42,20 @@ function EquipmentHistoryPage() {
       setHistory([]);
 
       try {
-  const data = await api(
-    `/equipment/${selectedEquipment.id}/history`
-  );
+        const data = await api(`/equipment/${selectedEquipment.id}/history`);
 
-  if (!cancelled) {
-    setHistory(data);
-  }
-} catch (err) {
-  if (!cancelled) {
-    setHistoryError(err.message);
-  }
-} finally {
-  if (!cancelled) {
-    setHistoryLoading(false);
-  }
-}
+        if (!cancelled) {
+          setHistory(data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setHistoryError(err.message);
+        }
+      } finally {
+        if (!cancelled) {
+          setHistoryLoading(false);
+        }
+      }
     }
 
     loadHistory();

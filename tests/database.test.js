@@ -126,23 +126,29 @@ describe("Database schema and migrations", () => {
            (?, ?, DATE_SUB(CURDATE(), INTERVAL 2 DAY), CURDATE(), NOW()),
            (?, ?, DATE_SUB(CURDATE(), INTERVAL 2 DAY), CURDATE(), NULL)`,
         [
-          borrower.insertId, equipmentIds[0],
-          borrower.insertId, equipmentIds[1],
-          borrower.insertId, equipmentIds[2],
-          otherBorrower.insertId, equipmentIds[3],
+          borrower.insertId,
+          equipmentIds[0],
+          borrower.insertId,
+          equipmentIds[1],
+          borrower.insertId,
+          equipmentIds[2],
+          otherBorrower.insertId,
+          equipmentIds[3],
         ],
       );
 
-      executeSpy = jest.spyOn(pool, "execute").mockImplementation(
-        (...args) => connection.execute(...args),
-      );
+      executeSpy = jest
+        .spyOn(pool, "execute")
+        .mockImplementation((...args) => connection.execute(...args));
       const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
       await getMyLoans({ user: { id: borrower.insertId } }, res);
 
       expect(res.status).not.toHaveBeenCalled();
       expect(res.json).toHaveBeenCalledTimes(1);
       const { loans } = res.json.mock.calls[0][0];
-      expect(loans.map(({ item_name, status }) => ({ item_name, status }))).toEqual([
+      expect(
+        loans.map(({ item_name, status }) => ({ item_name, status })),
+      ).toEqual([
         { item_name: "Overdue", status: "overdue" },
         { item_name: "Due today", status: "active" },
       ]);

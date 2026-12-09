@@ -283,14 +283,14 @@ Install Forever globally:
 sudo npm install -g forever
 ```
 
-
 ## Bundle the React build
 
 ```
-npm run build 
+npm run build
 ```
 
 ## Alter app.js to serve the React build
+
 ```
 comment out
 /*
@@ -299,8 +299,11 @@ app.get("/", (req, res) => {
 });
 */
 ```
+
 ## Alter server.js to serve the React build
+
 after "const PORT" add:
+
 ```
 
 
@@ -314,7 +317,6 @@ app.get("/{*splat}", (req, res) => {
 
 
 ```
-
 
 ## Start the Application
 
