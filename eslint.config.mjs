@@ -1,7 +1,7 @@
 import js from "@eslint/js";
 import globals from "globals";
 import { defineConfig } from "eslint/config";
-import jestPlugin from 'eslint-plugin-jest';
+import jestPlugin from "eslint-plugin-jest";
 
 export default defineConfig([
   // Ignore generated Vite production build files.
@@ -13,11 +13,8 @@ export default defineConfig([
     extends: ["js/recommended"],
     languageOptions: { globals: globals.node },
   },
-   {
-    files: ['**/*.test.js', '**/*.spec.js', '**/makeMockRes.js'], // Apply only to test files
-    languageOptions: 
-      {globals: 
-        jestPlugin.environments.globals.globals,}
-     
+  {
+    files: ["**/*.test.js", "**/*.spec.js", "**/makeMockRes.js"], // Apply only to test files
+    languageOptions: { globals: jestPlugin.environments.globals.globals },
   },
 ]);

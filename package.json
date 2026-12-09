@@ -22,6 +22,7 @@
     "eslint-plugin-react-refresh": "^0.5.6",
     "globals": "^17.12.0",
     "jest": "^30.5.2",
+    "prettier": "3.10.2",
     "supertest": "^7.3.0",
     "vite": "^8.3.0"
   },
@@ -35,6 +36,8 @@
     "test": "dotenv run -- jest",
     "test:dates": "node --test tests/dates.node.mjs",
     "test:loan-display": "node --test tests/loanDisplay.node.mjs",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   }
 }

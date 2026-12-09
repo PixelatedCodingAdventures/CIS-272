@@ -46,10 +46,10 @@ async function resetDatabase() {
       for (const table of tables) {
         const tableName = table.TABLE_NAME;
 
-        await connection.query(
-  "DROP TABLE IF EXISTS ??.??",
-  ["equipment_checkout", tableName]
-);
+        await connection.query("DROP TABLE IF EXISTS ??.??", [
+          "equipment_checkout",
+          tableName,
+        ]);
 
         console.log(`Deleted table: ${tableName}`);
       }
@@ -70,7 +70,7 @@ async function resetDatabase() {
       {
         cwd: __dirname,
         env: process.env,
-      }
+      },
     );
 
     console.log(stdout);
@@ -81,12 +81,10 @@ async function resetDatabase() {
 
     console.log("Database successfully reset and migrations run.");
     console.log("Run seed.js to seed. (npm run seed) ");
-
   } catch (error) {
     console.error("Database reset failed:", error.message);
 
     process.exitCode = 1;
-
   } finally {
     if (connection) {
       connection.release();

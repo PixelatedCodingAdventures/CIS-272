@@ -3,5 +3,7 @@ export function findEquipment(equipment, id) {
 }
 
 export function sortLoansByCheckoutDate(loans) {
-  return [...loans].sort((a, b) => b.checkout_date.localeCompare(a.checkout_date));
+  return [...loans].sort((a, b) =>
+    b.checkout_date.localeCompare(a.checkout_date),
+  );
 }

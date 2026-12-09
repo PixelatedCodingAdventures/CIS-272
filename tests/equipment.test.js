@@ -58,7 +58,14 @@ describe("Equipment Management CRUD Tests", () => {
       // INSERT equipment
       if (normalized.startsWith("INSERT INTO EQUIPMENT")) {
         // Match the equipment API's INSERT parameter order.
-        const [ name, asset_tag, description, location, status, equipment_condition, ] = params;
+        const [
+          name,
+          asset_tag,
+          description,
+          location,
+          status,
+          equipment_condition,
+        ] = params;
 
         // Check duplicate asset tag
         if (mockEquipment.some((item) => item.asset_tag === asset_tag)) {

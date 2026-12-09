@@ -1,7 +1,7 @@
 const ROLES = Object.freeze({
   BORROWER: "borrower",
   LAB_STAFF: "lab_staff",
-  DEPARTMENT_LEAD: "department_lead"
+  DEPARTMENT_LEAD: "department_lead",
 });
 
 const VALID_ROLES = Object.values(ROLES);
