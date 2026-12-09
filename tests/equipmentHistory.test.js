@@ -61,7 +61,7 @@ describe("Epic 5 - Equipment History", () => {
     expect(history[0].status).toBe("returned");
   });
 
-  test("identifies active loans with a null return date", async () => {
+  test("returns an active loan row from the history query", async () => {
     mockHistory([
       {
         id: 11,
@@ -84,7 +84,7 @@ describe("Epic 5 - Equipment History", () => {
     expect(history[0].status).toBe("active");
   });
 
-  test("associates return information with the correct checkout record", async () => {
+  test("returns the history rows supplied by the database", async () => {
     const returnedAt = "2026-11-05 14:30:00";
 
     mockHistory([
@@ -118,7 +118,7 @@ describe("Epic 5 - Equipment History", () => {
     expect(activeLoan.borrower_id).toBe(3);
   });
 
-  test("preserves previous return history after subsequent checkouts", async () => {
+  test("returns the history rows in the order supplied by the database", async () => {
     mockHistory([
       {
         id: 15,
