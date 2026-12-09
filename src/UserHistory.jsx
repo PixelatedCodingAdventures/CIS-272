@@ -36,22 +36,15 @@ const UserHistory = () => {
     setMessage("Loading...");
 
     try {
-      
+      const loansData = await api(
+        `/loans/borrower/history/${formData.borrower_id}`,
+      );
+      const equipmentData = await api("/equipment");
 
-      const data1 = await api(
-  `/loans/borrower/history/${formData.borrower_id}`
-);
+      setLoans(loansData);
+      setEquipment(equipmentData);
 
-     
-
-     const data2 = await api("/equipment");
-
-     
-
-      setLoans(data1);
-      setEquipment(data2);
-
-      if (data1.length === 0) {
+      if (loansData.length === 0) {
         setMessage("User does not have any loan history.");
       } else {
         setMessage(null);
