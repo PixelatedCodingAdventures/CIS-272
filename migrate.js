@@ -18,18 +18,15 @@ async function migrate() {
     // Locate and sort all SQL migration files.
     const migrationsDirectory = path.join(__dirname, "migrations");
 
-    const migrationFiles = fs.readdirSync(migrationsDirectory)
+    const migrationFiles = fs
+      .readdirSync(migrationsDirectory)
       .filter((file) => file.endsWith(".sql"))
       .sort();
 
     // Retrieve the names of previously completed migrations.
-    const [rows] = await pool.query(
-      "SELECT filename FROM schema_migrations"
-    );
+    const [rows] = await pool.query("SELECT filename FROM schema_migrations");
 
-    const completedMigrations = new Set(
-      rows.map((row) => row.filename)
-    );
+    const completedMigrations = new Set(rows.map((row) => row.filename));
 
     // Execute only migrations that have not been completed.
     for (const migrationFile of migrationFiles) {
@@ -46,10 +43,9 @@ async function migrate() {
       // Execute the migration before recording its completion.
       await pool.query(sql);
 
-      await pool.query(
-        "INSERT INTO schema_migrations (filename) VALUES (?)",
-        [migrationFile]
-      );
+      await pool.query("INSERT INTO schema_migrations (filename) VALUES (?)", [
+        migrationFile,
+      ]);
 
       console.log(`Completed migration: ${migrationFile}`);
     }

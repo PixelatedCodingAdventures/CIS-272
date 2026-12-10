@@ -1,4 +1,6 @@
 const pool = require("../db");
+const { randomUUID } = require("node:crypto");
+const { getMyLoans } = require("../controllers/loanControllers");
 
 describe("Database schema and migrations", () => {
   // Verify that all required application tables exist.
@@ -59,15 +61,105 @@ describe("Database schema and migrations", () => {
 
   // Verify that a loan cannot reference a nonexistent borrower.
   test("Loans reject invalid borrower IDs", async () => {
-    await expect(
-      pool.query(
-        `INSERT INTO loans (borrower_id, equipment_id, due_date)
-         VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))`,
-        [999999999, 999999999],
-      ),
-    ).rejects.toMatchObject({
-      code: "ER_NO_REFERENCED_ROW_2",
-    });
+    const connection = await pool.getConnection();
+    try {
+      await connection.beginTransaction();
+      const [borrowers] = await connection.query(
+        "SELECT id FROM users WHERE id = ?",
+        [-1],
+      );
+      expect(borrowers).toHaveLength(0);
+
+      const [equipment] = await connection.query(
+        "INSERT INTO equipment (name, asset_tag) VALUES (?, ?)",
+        ["Foreign Key Test Laptop", `FK-${randomUUID()}`],
+      );
+
+      await expect(
+        connection.query(
+          `INSERT INTO loans (borrower_id, equipment_id, due_date)
+           VALUES (?, ?, DATE_ADD(CURDATE(), INTERVAL 7 DAY))`,
+          [-1, equipment.insertId],
+        ),
+      ).rejects.toMatchObject({
+        code: "ER_NO_REFERENCED_ROW_2",
+        sqlMessage: expect.stringContaining("fk_loans_borrower"),
+      });
+    } finally {
+      try {
+        await connection.rollback();
+      } finally {
+        connection.release();
+      }
+    }
+  });
+
+  test("my loans query scopes active loans and calculates overdue status", async () => {
+    const connection = await pool.getConnection();
+    let executeSpy;
+
+    try {
+      await connection.beginTransaction();
+      const token = randomUUID();
+      const [borrower] = await connection.query(
+        "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+        ["Loan Test Borrower", `loan-${token}@example.com`, "test_hash"],
+      );
+      const [otherBorrower] = await connection.query(
+        "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+        ["Other Borrower", `other-${token}@example.com`, "test_hash"],
+      );
+      const equipmentIds = [];
+      for (const name of ["Overdue", "Due today", "Returned", "Other user"]) {
+        const [result] = await connection.query(
+          "INSERT INTO equipment (name, asset_tag) VALUES (?, ?)",
+          [name, `${name}-${token}`],
+        );
+        equipmentIds.push(result.insertId);
+      }
+
+      await connection.query(
+        `INSERT INTO loans (borrower_id, equipment_id, checkout_date, due_date, return_date)
+         VALUES
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 2 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), NULL),
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 2 DAY), CURDATE(), NULL),
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 2 DAY), CURDATE(), NOW()),
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 2 DAY), CURDATE(), NULL)`,
+        [
+          borrower.insertId,
+          equipmentIds[0],
+          borrower.insertId,
+          equipmentIds[1],
+          borrower.insertId,
+          equipmentIds[2],
+          otherBorrower.insertId,
+          equipmentIds[3],
+        ],
+      );
+
+      executeSpy = jest
+        .spyOn(pool, "execute")
+        .mockImplementation((...args) => connection.execute(...args));
+      const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+      await getMyLoans({ user: { id: borrower.insertId } }, res);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledTimes(1);
+      const { loans } = res.json.mock.calls[0][0];
+      expect(
+        loans.map(({ item_name, status }) => ({ item_name, status })),
+      ).toEqual([
+        { item_name: "Overdue", status: "overdue" },
+        { item_name: "Due today", status: "active" },
+      ]);
+    } finally {
+      if (executeSpy) executeSpy.mockRestore();
+      try {
+        await connection.rollback();
+      } finally {
+        connection.release();
+      }
+    }
   });
 
   // Verify that a loan cannot reference nonexistent equipment.

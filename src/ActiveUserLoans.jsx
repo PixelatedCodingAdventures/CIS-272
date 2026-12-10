@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { formatDate } from "./utils/dates.mjs";
+import {
+  findEquipment,
+  sortLoansByCheckoutDate,
+} from "./utils/loanDisplay.mjs";
 
 import { api } from "./api";
 
@@ -11,18 +15,6 @@ const ActiveUserLoans = () => {
   const [formData, setFormData] = useState({
     borrower_id: 0,
   });
-
-  const grabName = (id) => {
-    const targetName = equipment.find((equipment) => equipment.id === id);
-
-    return targetName?.name ?? "N/A";
-  };
-
-  const grabAssetTag = (id) => {
-    const targetAssetTag = equipment.find((equipment) => equipment.id === id);
-
-    return targetAssetTag?.asset_tag ?? "N/A";
-  };
 
   const handleChange = (e) => {
     setFormData({
@@ -39,31 +31,25 @@ const ActiveUserLoans = () => {
     setLoans([]);
     setMessage("Loading...");
 
- try {
-  const data1 = await api(
-    `/loans/borrower/${formData.borrower_id}`
-  );
+    try {
+      const loansData = await api(`/loans/borrower/${formData.borrower_id}`);
+      const equipmentData = await api("/equipment");
 
-  const data2 = await api("/equipment");
+      setEquipment(equipmentData);
+      setLoans(loansData);
 
-  setEquipment(data2);
-  setLoans(data1);
-
-  if (data1.length === 0) {
-    setMessage("User does not have any active loans.");
-  } else {
-    setMessage(null);
-  }
-} catch (error) {
-  console.error(error);
-  setMessage(error.message);
-}
+      if (loansData.length === 0) {
+        setMessage("User does not have any active loans.");
+      } else {
+        setMessage(null);
+      }
+    } catch (error) {
+      console.error(error);
+      setMessage(error.message);
+    }
   };
 
-  // Sort checkout timestamps from newest to oldest.
-  const sortedLoans = [...loans].sort((a, b) => {
-    return b.checkout_date.localeCompare(a.checkout_date);
-  });
+  const sortedLoans = sortLoansByCheckoutDate(loans);
 
   return (
     <div>
@@ -107,16 +93,19 @@ const ActiveUserLoans = () => {
                 </tr>
               </thead>
               <tbody>
-                {sortedLoans.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.id}</td>
-                    <td>{item.equipment_id}</td>
-                    <td>{grabName(item.equipment_id)}</td>
-                    <td>{grabAssetTag(item.equipment_id)}</td>
-                    <td>{formatDate(item.checkout_date)}</td>
-                    <td>{formatDate(item.due_date)}</td>
-                  </tr>
-                ))}
+                {sortedLoans.map((loan) => {
+                  const item = findEquipment(equipment, loan.equipment_id);
+                  return (
+                    <tr key={loan.id}>
+                      <td>{loan.id}</td>
+                      <td>{loan.equipment_id}</td>
+                      <td>{item?.name ?? "N/A"}</td>
+                      <td>{item?.asset_tag ?? "N/A"}</td>
+                      <td>{formatDate(loan.checkout_date)}</td>
+                      <td>{formatDate(loan.due_date)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           )}

@@ -887,7 +887,9 @@ describe("Test for loanControllers.js", () => {
     await getBorrowerActiveLoans({ params: {} }, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ error: "A borrower id is required." });
+    expect(res.json).toHaveBeenCalledWith({
+      error: "A borrower id is required.",
+    });
     expect(db.execute).not.toHaveBeenCalled();
   });
 
@@ -914,9 +916,7 @@ describe("Test for loanControllers.js", () => {
   });
 
   test("getBorrowerActiveLoans returns 404 when user does not exist", async () => {
-    db.execute
-      .mockResolvedValueOnce([[], []])
-      .mockResolvedValueOnce([[], []]);
+    db.execute.mockResolvedValueOnce([[], []]).mockResolvedValueOnce([[], []]);
 
     const res = makeMockRes();
     await getBorrowerActiveLoans({ params: { borrower_id: 25 } }, res);
@@ -978,7 +978,9 @@ describe("Test for loanControllers.js", () => {
     await getBorrowerLoanHistory({ params: {} }, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
-    expect(res.json).toHaveBeenCalledWith({ error: "A borrower id is required." });
+    expect(res.json).toHaveBeenCalledWith({
+      error: "A borrower id is required.",
+    });
     expect(db.execute).not.toHaveBeenCalled();
   });
 
@@ -1005,9 +1007,7 @@ describe("Test for loanControllers.js", () => {
   });
 
   test("getBorrowerLoanHistory returns 404 when user does not exist", async () => {
-    db.execute
-      .mockResolvedValueOnce([[], []])
-      .mockResolvedValueOnce([[], []]);
+    db.execute.mockResolvedValueOnce([[], []]).mockResolvedValueOnce([[], []]);
 
     const res = makeMockRes();
     await getBorrowerLoanHistory({ params: { borrower_id: 25 } }, res);
@@ -1063,5 +1063,4 @@ describe("Test for loanControllers.js", () => {
       [25],
     );
   });
-
 });

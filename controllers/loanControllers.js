@@ -389,10 +389,9 @@ exports.getBorrowerActiveLoans = async (req, res) => {
       [borrower_id],
     );
 
-    const [user] = await pool.execute(
-      "SELECT id FROM users WHERE id = ?",
-      [borrower_id],
-    );
+    const [user] = await pool.execute("SELECT id FROM users WHERE id = ?", [
+      borrower_id,
+    ]);
 
     if (user.length === 0) {
       return res.status(404).json({ error: "User not found." });
@@ -418,10 +417,9 @@ exports.getBorrowerLoanHistory = async (req, res) => {
       });
     }
 
-    const [user] = await pool.execute(
-      "SELECT id FROM users WHERE id = ?",
-      [borrower_id],
-    );
+    const [user] = await pool.execute("SELECT id FROM users WHERE id = ?", [
+      borrower_id,
+    ]);
 
     const [loans] = await pool.execute(
       `SELECT * FROM loans WHERE borrower_id = ? ORDER BY checkout_date DESC`,

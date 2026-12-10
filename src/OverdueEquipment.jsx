@@ -12,14 +12,14 @@ function OverdueEquipment() {
   useEffect(() => {
     async function fetchOverdueEquipment() {
       try {
-  const data = await api("/loans/overdue");
+        const data = await api("/loans/overdue");
 
-  setLoans(data);
-} catch (err) {
-  setError(err.message);
-} finally {
-  setLoading(false);
-}
+        setLoans(data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
     }
 
     fetchOverdueEquipment();

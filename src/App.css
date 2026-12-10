@@ -1,0 +1,341 @@
+/* Shared page layout */
+.page-container {
+  width: 100%;
+  max-width: var(--container-width);
+  margin: 0 auto;
+  padding: var(--spacing-lg);
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.page-header h1 {
+  margin-bottom: var(--spacing-xs);
+}
+
+.page-description {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+/* Shared buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.btn-secondary {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.btn-secondary:hover {
+  background-color: var(--color-border);
+}
+
+.btn-danger {
+  background-color: transparent;
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.btn-danger:hover {
+  background-color: rgba(248, 113, 113, 0.1);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Responsive page layout */
+@media (max-width: 768px) {
+  .page-container {
+    padding: var(--spacing-md);
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Shared table layout */
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  background-color: var(--color-surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-small);
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  padding: 12px var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.data-table th {
+  background-color: var(--color-border);
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+/* Table alignment */
+.data-table .cell-number,
+.data-table .cell-date {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table .cell-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Row actions */
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.row-actions .btn {
+  padding: 6px 12px;
+  font-size: var(--font-size-small);
+}
+
+/* Missing table values */
+.cell-muted {
+  color: var(--color-muted);
+}
+
+/* Shared form layout */
+.data-form {
+  width: 100%;
+  max-width: var(--form-width);
+  text-align: left;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+}
+
+.form-group label {
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+/* Shared form inputs */
+.form-control {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-muted);
+  border-radius: var(--border-radius);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.form-control:focus {
+  border-color: var(--color-link);
+}
+
+.form-control::placeholder {
+  color: var(--color-muted);
+}
+
+textarea.form-control {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.form-control:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Form validation */
+.required-indicator {
+  color: var(--color-error);
+}
+
+.form-control[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.field-error {
+  color: var(--color-error);
+  font-size: var(--font-size-small);
+  margin: 0;
+}
+
+.field-help {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  margin: 0;
+}
+
+/* Form actions */
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+}
+
+/* Shared status badges */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-available,
+.status-active {
+  background-color: #203d2b;
+  color: #8bdfa8;
+}
+
+.status-checked-out {
+  background-color: #473719;
+  color: #f0ce8a;
+}
+
+.status-maintenance {
+  background-color: #49301e;
+  color: #f3ba88;
+}
+
+.status-retired,
+.status-inactive {
+  background-color: #35383d;
+  color: #bfc5ce;
+}
+
+.status-overdue {
+  background-color: #481f25;
+  color: #fca5a5;
+}
+
+.status-returned {
+  background-color: #20334d;
+  color: #93c5fd;
+}
+
+.status-unknown {
+  background-color: var(--color-border);
+  color: var(--color-muted);
+}
+
+/* Shared feedback messages */
+.message {
+  padding: 12px var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  background-color: var(--color-surface);
+}
+
+.message-success {
+  color: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.message-error {
+  color: var(--color-error);
+  border-color: var(--color-error);
+}
+
+.message-warning {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+}
+
+/* Shared loading and empty states */
+.loading-state,
+.empty-state {
+  padding: var(--spacing-xl);
+  text-align: center;
+  color: var(--color-muted);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+
+.loading-state p,
+.empty-state p {
+  margin: 0;
+}
+
+/* Shared confirmation dialog */
+.confirm-dialog {
+  width: calc(100% - 32px);
+  max-width: var(--form-width);
+  padding: var(--spacing-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.confirm-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+.confirm-dialog p {
+  color: var(--color-muted);
+}
+
+.confirm-dialog .form-actions {
+  justify-content: flex-end;
+}

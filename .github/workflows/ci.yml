@@ -62,8 +62,14 @@ jobs:
       - name: Run date regression tests
         run: npm run test:dates
 
+      - name: Run loan display tests
+        run: npm run test:loan-display
+
       - name: Run linter
         run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
 
       - name: Build React frontend
         run: npm run build
