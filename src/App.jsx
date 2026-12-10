@@ -20,6 +20,7 @@ import ActiveUserLoans from "./ActiveUserLoans";
 import Checkout from "./Checkout";
 import CheckInEquipment from "./CheckInEquipment";
 import OverdueEquipment from "./OverdueEquipment";
+import Loans from "./Loans";
 
 import "./App.css";
 
@@ -92,6 +93,7 @@ export default function App() {
             <Link to="/user-history">User History</Link> -{" "}
             <Link to="/active-user-loans">Active User Loans</Link> -{" "}
             <Link to="/add-equipment">Add Equipment</Link> -{" "}
+            <Link to="/loans">Loans</Link> -{" "}
             <Link to="/checkout-equipment">Equipment Checkout</Link> -{" "}
             <Link to="/check-in-equipment">Check In Equipment</Link> -{" "}
             <Link to="/overdue-equipment">Overdue Equipment</Link> -{" "}
@@ -200,6 +202,15 @@ export default function App() {
         />
 
         {/* Equipment checkout */}
+        <Route
+          path="/loans"
+          element={
+            <StaffRoute>
+              <Loans />
+            </StaffRoute>
+          }
+        />
+
         <Route
           path="/checkout-equipment"
           element={

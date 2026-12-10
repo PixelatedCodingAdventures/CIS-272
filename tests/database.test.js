@@ -1,6 +1,11 @@
 const pool = require("../db");
 const { randomUUID } = require("node:crypto");
-const { getMyLoans } = require("../controllers/loanControllers");
+const {
+  getActiveLoans,
+  getAllLoans,
+  getCheckoutOptions,
+  getMyLoans,
+} = require("../controllers/loanControllers");
 
 describe("Database schema and migrations", () => {
   // Verify that all required application tables exist.
@@ -154,6 +159,149 @@ describe("Database schema and migrations", () => {
       ]);
     } finally {
       if (executeSpy) executeSpy.mockRestore();
+      try {
+        await connection.rollback();
+      } finally {
+        connection.release();
+      }
+    }
+  });
+
+  test("active loans identify overdue and due-through-Sunday loans", async () => {
+    const connection = await pool.getConnection();
+    let querySpy;
+
+    try {
+      await connection.beginTransaction();
+      const token = randomUUID();
+      const email = `dashboard-${token}@example.com`;
+      const [borrower] = await connection.query(
+        "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+        ["Dashboard Borrower", email, "test_hash"],
+      );
+      const names = ["Overdue", "Today", "Sunday", "Next week", "Returned"];
+      const equipmentIds = [];
+      for (const name of names) {
+        const [result] = await connection.query(
+          "INSERT INTO equipment (name, asset_tag) VALUES (?, ?)",
+          [`${name}-${token}`, `${name}-${token}`],
+        );
+        equipmentIds.push(result.insertId);
+      }
+
+      await connection.query(
+        `INSERT INTO loans (borrower_id, equipment_id, checkout_date, due_date, return_date)
+         VALUES
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 10 DAY), DATE_SUB(CURDATE(), INTERVAL 1 DAY), NULL),
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 10 DAY), CURDATE(), NULL),
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 10 DAY), DATE_ADD(CURDATE(), INTERVAL (6 - WEEKDAY(CURDATE())) DAY), NULL),
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 10 DAY), DATE_ADD(CURDATE(), INTERVAL (7 - WEEKDAY(CURDATE())) DAY), NULL),
+           (?, ?, DATE_SUB(CURDATE(), INTERVAL 10 DAY), CURDATE(), NOW())`,
+        equipmentIds.flatMap((id) => [borrower.insertId, id]),
+      );
+
+      querySpy = jest
+        .spyOn(pool, "query")
+        .mockImplementation((...args) => connection.query(...args));
+      const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+      await getActiveLoans({}, res);
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      const loans = res.json.mock.calls[0][0].filter((loan) =>
+        loan.equipment_name.endsWith(token),
+      );
+      expect(loans).toHaveLength(4);
+      expect(
+        Object.fromEntries(
+          loans.map((loan) => [
+            loan.equipment_name.slice(0, -(token.length + 1)),
+            [loan.is_overdue, loan.due_this_week, loan.borrower_email],
+          ]),
+        ),
+      ).toEqual({
+        Overdue: [1, 0, email],
+        Today: [0, 1, email],
+        Sunday: [0, 1, email],
+        "Next week": [0, 0, email],
+      });
+
+      const allRes = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+      await getAllLoans({}, allRes);
+      const allLoans = allRes.json.mock.calls[0][0].filter((loan) =>
+        loan.equipment_name.endsWith(token),
+      );
+      expect(allLoans).toHaveLength(5);
+      expect(
+        Object.fromEntries(
+          allLoans.map((loan) => [
+            loan.equipment_name.slice(0, -(token.length + 1)),
+            loan.status,
+          ]),
+        ),
+      ).toEqual({
+        Overdue: "overdue",
+        Today: "active",
+        Sunday: "active",
+        "Next week": "active",
+        Returned: "returned",
+      });
+    } finally {
+      if (querySpy) querySpy.mockRestore();
+      try {
+        await connection.rollback();
+      } finally {
+        connection.release();
+      }
+    }
+  });
+
+  test("checkout options include only available equipment and active borrowers", async () => {
+    const connection = await pool.getConnection();
+    let querySpy;
+    try {
+      await connection.beginTransaction();
+      const token = randomUUID();
+      for (const [status, suffix] of [
+        ["available", "available"],
+        ["maintenance", "maintenance"],
+      ]) {
+        await connection.query(
+          "INSERT INTO equipment (name, asset_tag, status) VALUES (?, ?, ?)",
+          [`${suffix}-${token}`, `${suffix}-${token}`, status],
+        );
+      }
+      for (const [role, active, suffix] of [
+        ["borrower", 1, "active"],
+        ["borrower", 0, "inactive"],
+        ["lab_staff", 1, "staff"],
+      ]) {
+        await connection.query(
+          "INSERT INTO users (name, email, password_hash, role, is_active) VALUES (?, ?, ?, ?, ?)",
+          [suffix, `${suffix}-${token}@example.com`, "test_hash", role, active],
+        );
+      }
+
+      querySpy = jest
+        .spyOn(pool, "query")
+        .mockImplementation((...args) => connection.query(...args));
+      const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
+      await getCheckoutOptions({}, res);
+      const result = res.json.mock.calls[0][0];
+      expect(
+        result.equipment.filter((item) => item.asset_tag.endsWith(token)),
+      ).toEqual([expect.objectContaining({ name: `available-${token}` })]);
+      expect(
+        result.borrowers.filter((user) => user.email.includes(token)),
+      ).toEqual([
+        expect.objectContaining({ email: `active-${token}@example.com` }),
+      ]);
+      const [[dates]] = await connection.query(
+        "SELECT CURDATE() AS today, DATE_ADD(CURDATE(), INTERVAL 14 DAY) AS default_due_date",
+      );
+      expect(result.today).toBe(dates.today);
+      expect(result.default_due_date).toBe(dates.default_due_date);
+    } finally {
+      if (querySpy) querySpy.mockRestore();
       try {
         await connection.rollback();
       } finally {
