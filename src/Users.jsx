@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -6,11 +5,7 @@ import { api } from "./api";
 
 import ConfirmDialog from "./components/ConfirmDialog";
 import DataTable from "./components/DataTable";
-import {
-  Message,
-  LoadingState,
-  EmptyState,
-} from "./components/Feedback";
+import { Message, LoadingState, EmptyState } from "./components/Feedback";
 import FormField from "./components/FormField";
 import PageHeader from "./components/PageHeader";
 import StatusBadge from "./components/StatusBadge";
@@ -23,11 +18,7 @@ import {
   sortLoansByCheckoutDate,
 } from "./utils/loanDisplay.mjs";
 
-const ROLES = [
-  "borrower",
-  "lab_staff",
-  "department_lead",
-];
+const ROLES = ["borrower", "lab_staff", "department_lead"];
 
 const EMPTY_FORM = {
   name: "",
@@ -42,22 +33,14 @@ function isActive(value) {
 }
 
 // Shared Add/Edit User form
-function UserForm({
-  initialData,
-  users,
-  onSave,
-  onCancel,
-  saving,
-}) {
+function UserForm({ initialData, users, onSave, onCancel, saving }) {
   const isEditing = Boolean(initialData?.id);
 
   const [formData, setFormData] = useState({
     ...EMPTY_FORM,
     ...initialData,
     password: "",
-    is_active: isEditing
-      ? isActive(initialData.is_active)
-      : true,
+    is_active: isEditing ? isActive(initialData.is_active) : true,
   });
 
   const [errors, setErrors] = useState({});
@@ -85,11 +68,7 @@ function UserForm({
 
     if (!formData.email.trim()) {
       nextErrors.email = "Email is required.";
-    } else if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-        formData.email.trim(),
-      )
-    ) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       nextErrors.email = "Enter a valid email address.";
     } else if (
       users.some(
@@ -146,9 +125,7 @@ function UserForm({
       onChange: handleChange,
       disabled: saving,
       "aria-invalid": Boolean(errors[name]),
-      "aria-describedby": errors[name]
-        ? `${id}-error`
-        : undefined,
+      "aria-describedby": errors[name] ? `${id}-error` : undefined,
     };
   }
 
@@ -214,12 +191,7 @@ function UserForm({
           </FormField>
         )}
 
-        <FormField
-          label="Role"
-          id="user-role"
-          required
-          error={errors.role}
-        >
+        <FormField label="Role" id="user-role" required error={errors.role}>
           <select {...fieldProps("role")} required>
             {ROLES.map((role) => (
               <option key={role} value={role}>
@@ -230,10 +202,7 @@ function UserForm({
         </FormField>
 
         {isEditing && (
-          <FormField
-            label="Account Status"
-            id="user-is_active"
-          >
+          <FormField label="Account Status" id="user-is_active">
             <select
               id="user-is_active"
               className="form-control"
@@ -252,23 +221,14 @@ function UserForm({
             </select>
 
             <p className="field-help">
-              Inactive accounts should not be allowed
-              to log in.
+              Inactive accounts should not be allowed to log in.
             </p>
           </FormField>
         )}
 
         <div className="form-actions">
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={saving}
-          >
-            {saving
-              ? "Saving..."
-              : isEditing
-                ? "Save Changes"
-                : "Create User"}
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? "Saving..." : isEditing ? "Save Changes" : "Create User"}
           </button>
 
           <button
@@ -302,11 +262,10 @@ function UserLoanHistory({ userId }) {
       setEquipment([]);
 
       try {
-        const [loansData, equipmentData] =
-          await Promise.all([
-            api(`/loans/borrower/history/${userId}`),
-            api("/equipment"),
-          ]);
+        const [loansData, equipmentData] = await Promise.all([
+          api(`/loans/borrower/history/${userId}`),
+          api("/equipment"),
+        ]);
 
         if (!cancelled) {
           setLoans(loansData);
@@ -332,9 +291,7 @@ function UserLoanHistory({ userId }) {
 
   const sortedLoans = sortLoansByCheckoutDate(loans);
 
-  const activeLoans = loans.filter(
-    (loan) => loan.return_date == null,
-  ).length;
+  const activeLoans = loans.filter((loan) => loan.return_date == null).length;
 
   const returnedLoans = loans.length - activeLoans;
 
@@ -395,13 +352,9 @@ function UserLoanHistory({ userId }) {
 
                 <tbody>
                   {sortedLoans.map((loan) => {
-                    const item = findEquipment(
-                      equipment,
-                      loan.equipment_id,
-                    );
+                    const item = findEquipment(equipment, loan.equipment_id);
 
-                    const returned =
-                      loan.return_date != null;
+                    const returned = loan.return_date != null;
 
                     return (
                       <tr key={loan.id}>
@@ -409,34 +362,27 @@ function UserLoanHistory({ userId }) {
                           {item?.name || formatDisplay(null)}
                         </td>
 
-                        <td className={!item?.asset_tag ? "cell-muted" : undefined}>
+                        <td
+                          className={
+                            !item?.asset_tag ? "cell-muted" : undefined
+                          }
+                        >
                           {item?.asset_tag || formatDisplay(null)}
                         </td>
 
                         <td className="cell-date">
-                          {formatDate(
-                            loan.checkout_date,
-                            formatDisplay(null),
-                          )}
+                          {formatDate(loan.checkout_date, formatDisplay(null))}
                         </td>
 
                         <td className="cell-date">
-                          {formatDate(
-                            loan.due_date,
-                            formatDisplay(null),
-                          )}
+                          {formatDate(loan.due_date, formatDisplay(null))}
                         </td>
 
                         <td className="cell-date">
-                          {formatDate(
-                            loan.return_date,
-                            "Not returned",
-                          )}
+                          {formatDate(loan.return_date, "Not returned")}
                         </td>
 
-                        <td>
-                          {formatDisplay(loan.return_condition)}
-                        </td>
+                        <td>{formatDisplay(loan.return_condition)}</td>
 
                         <td>
                           <StatusBadge
@@ -457,13 +403,7 @@ function UserLoanHistory({ userId }) {
 }
 
 // Individual user details
-function UserDetails({
-  user,
-  onBack,
-  onEdit,
-  onDelete,
-  saving,
-}) {
+function UserDetails({ user, onBack, onEdit, onDelete, saving }) {
   return (
     <>
       <button
@@ -499,11 +439,7 @@ function UserDetails({
               <th scope="row">Account Status</th>
               <td>
                 <StatusBadge
-                  status={
-                    isActive(user.is_active)
-                      ? "active"
-                      : "inactive"
-                  }
+                  status={isActive(user.is_active) ? "active" : "inactive"}
                 />
               </td>
             </tr>
@@ -531,10 +467,7 @@ function UserDetails({
         </div>
       </section>
 
-      <UserLoanHistory
-        key={user.id}
-        userId={user.id}
-      />
+      <UserLoanHistory key={user.id} userId={user.id} />
     </>
   );
 }
@@ -574,13 +507,10 @@ export default function Users() {
       try {
         const session = await api("/session");
 
-        const userRole =
-          session.role ?? session.user?.role;
+        const userRole = session.role ?? session.user?.role;
 
         if (userRole !== "department_lead") {
-          throw new Error(
-            "You do not have permission to manage users.",
-          );
+          throw new Error("You do not have permission to manage users.");
         }
 
         const data = await api("/users");
@@ -614,13 +544,9 @@ export default function Users() {
     setDeleteTarget(null);
   }, [userId]);
 
-  const selectedUser = users.find(
-    (user) => String(user.id) === userId,
-  );
+  const selectedUser = users.find((user) => String(user.id) === userId);
 
-  const activeUsers = users.filter((user) =>
-    isActive(user.is_active),
-  ).length;
+  const activeUsers = users.filter((user) => isActive(user.is_active)).length;
 
   const inactiveUsers = users.length - activeUsers;
 
@@ -628,23 +554,18 @@ export default function Users() {
   const filteredUsers = users.filter((user) => {
     const query = search.trim().toLowerCase();
 
-    const matchesSearch = [
-      user.name,
-      user.email,
-    ].some((value) =>
-      String(value ?? "").toLowerCase().includes(query),
+    const matchesSearch = [user.name, user.email].some((value) =>
+      String(value ?? "")
+        .toLowerCase()
+        .includes(query),
     );
 
-    const matchesRole =
-      roleFilter === "all" ||
-      user.role === roleFilter;
+    const matchesRole = roleFilter === "all" || user.role === roleFilter;
 
     const matchesStatus =
       statusFilter === "all" ||
-      (statusFilter === "active" &&
-        isActive(user.is_active)) ||
-      (statusFilter === "inactive" &&
-        !isActive(user.is_active));
+      (statusFilter === "active" && isActive(user.is_active)) ||
+      (statusFilter === "inactive" && !isActive(user.is_active));
 
     return matchesSearch && matchesRole && matchesStatus;
   });
@@ -753,9 +674,7 @@ export default function Users() {
         method: "DELETE",
       });
 
-      setUsers((previous) =>
-        previous.filter((user) => user.id !== target.id),
-      );
+      setUsers((previous) => previous.filter((user) => user.id !== target.id));
 
       setMessage("User deleted successfully!");
 
@@ -803,8 +722,7 @@ export default function Users() {
         <PageHeader title="User Management" />
 
         <Message type="error">
-          {error ||
-            "You do not have permission to manage users."}
+          {error || "You do not have permission to manage users."}
         </Message>
       </div>
     );
@@ -830,9 +748,7 @@ export default function Users() {
 
       {error && <Message type="error">{error}</Message>}
 
-      {message && (
-        <Message type="success">{message}</Message>
-      )}
+      {message && <Message type="success">{message}</Message>}
 
       {formMode ? (
         <UserForm
@@ -893,33 +809,23 @@ export default function Users() {
 
             {/* Search and filters */}
             <div className="loan-filters">
-              <FormField
-                label="Search Users"
-                id="user-search"
-              >
+              <FormField label="Search Users" id="user-search">
                 <input
                   id="user-search"
                   type="search"
                   className="form-control"
                   placeholder="Search name or email..."
                   value={search}
-                  onChange={(event) =>
-                    setSearch(event.target.value)
-                  }
+                  onChange={(event) => setSearch(event.target.value)}
                 />
               </FormField>
 
-              <FormField
-                label="Role"
-                id="user-role-filter"
-              >
+              <FormField label="Role" id="user-role-filter">
                 <select
                   id="user-role-filter"
                   className="form-control"
                   value={roleFilter}
-                  onChange={(event) =>
-                    setRoleFilter(event.target.value)
-                  }
+                  onChange={(event) => setRoleFilter(event.target.value)}
                 >
                   <option value="all">All Roles</option>
 
@@ -931,17 +837,12 @@ export default function Users() {
                 </select>
               </FormField>
 
-              <FormField
-                label="Status"
-                id="user-status-filter"
-              >
+              <FormField label="Status" id="user-status-filter">
                 <select
                   id="user-status-filter"
                   className="form-control"
                   value={statusFilter}
-                  onChange={(event) =>
-                    setStatusFilter(event.target.value)
-                  }
+                  onChange={(event) => setStatusFilter(event.target.value)}
                 >
                   <option value="all">All Statuses</option>
                   <option value="active">Active</option>
@@ -961,8 +862,7 @@ export default function Users() {
             </div>
 
             <p className="cell-muted">
-              Showing {filteredUsers.length} of{" "}
-              {users.length} users
+              Showing {filteredUsers.length} of {users.length} users
             </p>
 
             {/* User table */}
@@ -994,9 +894,7 @@ export default function Users() {
                     <td>
                       <StatusBadge
                         status={
-                          isActive(user.is_active)
-                            ? "active"
-                            : "inactive"
+                          isActive(user.is_active) ? "active" : "inactive"
                         }
                       />
                     </td>

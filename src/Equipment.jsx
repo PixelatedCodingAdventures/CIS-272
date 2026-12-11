@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -6,35 +5,17 @@ import { api } from "./api";
 
 import ConfirmDialog from "./components/ConfirmDialog";
 import DataTable from "./components/DataTable";
-import {
-  Message,
-  LoadingState,
-  EmptyState,
-} from "./components/Feedback";
+import { Message, LoadingState, EmptyState } from "./components/Feedback";
 import FormField from "./components/FormField";
 import PageHeader from "./components/PageHeader";
 import StatusBadge from "./components/StatusBadge";
 
 import { formatDisplay } from "./utils/formatDisplay.mjs";
-import {
-  formatDate,
-  formatDateTime,
-} from "./utils/dates.mjs";
+import { formatDate, formatDateTime } from "./utils/dates.mjs";
 
-const STATUSES = [
-  "available",
-  "checked_out",
-  "maintenance",
-  "retired",
-];
+const STATUSES = ["available", "checked_out", "maintenance", "retired"];
 
-const CONDITIONS = [
-  "excellent",
-  "good",
-  "fair",
-  "poor",
-  "damaged",
-];
+const CONDITIONS = ["excellent", "good", "fair", "poor", "damaged"];
 
 const EMPTY_FORM = {
   name: "",
@@ -46,13 +27,7 @@ const EMPTY_FORM = {
 };
 
 // Shared Add/Edit Equipment form
-function EquipmentForm({
-  initialData,
-  equipment,
-  onSave,
-  onCancel,
-  saving,
-}) {
+function EquipmentForm({ initialData, equipment, onSave, onCancel, saving }) {
   const isEditing = Boolean(initialData?.id);
 
   const [formData, setFormData] = useState({
@@ -63,8 +38,7 @@ function EquipmentForm({
     description: initialData?.description ?? "",
     location: initialData?.location ?? "",
     status: initialData?.status ?? "available",
-    equipment_condition:
-      initialData?.equipment_condition ?? "good",
+    equipment_condition: initialData?.equipment_condition ?? "good",
   });
 
   const [errors, setErrors] = useState({});
@@ -90,15 +64,13 @@ function EquipmentForm({
     if (!formData.name.trim()) {
       nextErrors.name = "Equipment name is required.";
     } else if (formData.name.trim().length > 150) {
-      nextErrors.name =
-        "Equipment name cannot exceed 150 characters.";
+      nextErrors.name = "Equipment name cannot exceed 150 characters.";
     }
 
     if (!formData.asset_tag.trim()) {
       nextErrors.asset_tag = "Asset tag is required.";
     } else if (formData.asset_tag.trim().length > 100) {
-      nextErrors.asset_tag =
-        "Asset tag cannot exceed 100 characters.";
+      nextErrors.asset_tag = "Asset tag cannot exceed 100 characters.";
     } else if (
       equipment.some(
         (item) =>
@@ -107,13 +79,11 @@ function EquipmentForm({
             formData.asset_tag.trim().toLowerCase(),
       )
     ) {
-      nextErrors.asset_tag =
-        "This asset tag is already in use.";
+      nextErrors.asset_tag = "This asset tag is already in use.";
     }
 
     if (formData.location.trim().length > 255) {
-      nextErrors.location =
-        "Location cannot exceed 255 characters.";
+      nextErrors.location = "Location cannot exceed 255 characters.";
     }
 
     if (!STATUSES.includes(formData.status)) {
@@ -121,8 +91,7 @@ function EquipmentForm({
     }
 
     if (!CONDITIONS.includes(formData.equipment_condition)) {
-      nextErrors.equipment_condition =
-        "Select a valid condition.";
+      nextErrors.equipment_condition = "Select a valid condition.";
     }
 
     setErrors(nextErrors);
@@ -157,17 +126,13 @@ function EquipmentForm({
       onChange: handleChange,
       disabled: saving,
       "aria-invalid": Boolean(errors[name]),
-      "aria-describedby": errors[name]
-        ? `${id}-error`
-        : undefined,
+      "aria-describedby": errors[name] ? `${id}-error` : undefined,
     };
   }
 
   return (
     <section>
-      <h2>
-        {isEditing ? "Edit Equipment" : "Add Equipment"}
-      </h2>
+      <h2>{isEditing ? "Edit Equipment" : "Add Equipment"}</h2>
 
       <p className="page-description">
         {isEditing
@@ -253,10 +218,7 @@ function EquipmentForm({
           required
           error={errors.equipment_condition}
         >
-          <select
-            {...fieldProps("equipment_condition")}
-            required
-          >
+          <select {...fieldProps("equipment_condition")} required>
             {CONDITIONS.map((condition) => (
               <option key={condition} value={condition}>
                 {formatDisplay(condition)}
@@ -280,11 +242,7 @@ function EquipmentForm({
 
         {/* Form Actions */}
         <div className="form-actions">
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={saving}
-          >
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving
               ? "Saving..."
               : isEditing
@@ -321,9 +279,7 @@ function EquipmentLoanHistory({ equipmentId }) {
       setLoans([]);
 
       try {
-        const data = await api(
-          `/equipment/${equipmentId}/history`,
-        );
+        const data = await api(`/equipment/${equipmentId}/history`);
 
         if (!cancelled) {
           setLoans(data);
@@ -346,9 +302,7 @@ function EquipmentLoanHistory({ equipmentId }) {
     };
   }, [equipmentId]);
 
-  const activeLoans = loans.filter(
-    (loan) => loan.return_date == null,
-  ).length;
+  const activeLoans = loans.filter((loan) => loan.return_date == null).length;
 
   const returnedLoans = loans.length - activeLoans;
 
@@ -362,9 +316,7 @@ function EquipmentLoanHistory({ equipmentId }) {
 
       <div className="dashboard-section">
         {loading ? (
-          <LoadingState>
-            Loading equipment loan history...
-          </LoadingState>
+          <LoadingState>Loading equipment loan history...</LoadingState>
         ) : error ? (
           <Message type="error">{error}</Message>
         ) : (
@@ -416,15 +368,11 @@ function EquipmentLoanHistory({ equipmentId }) {
 
                 <tbody>
                   {loans.map((loan) => {
-                    const returned =
-                      loan.return_date != null;
+                    const returned = loan.return_date != null;
 
                     return (
                       <tr key={loan.id}>
-                        <td>
-                          {loan.borrower_name ||
-                            "Unknown borrower"}
-                        </td>
+                        <td>{loan.borrower_name || "Unknown borrower"}</td>
 
                         <td className="cell-date">
                           {formatDateTime(
@@ -434,28 +382,18 @@ function EquipmentLoanHistory({ equipmentId }) {
                         </td>
 
                         <td className="cell-date">
-                          {formatDate(
-                            loan.due_date,
-                            formatDisplay(null),
-                          )}
+                          {formatDate(loan.due_date, formatDisplay(null))}
                         </td>
 
                         <td className="cell-date">
-                          {formatDateTime(
-                            loan.return_date,
-                            "Not returned",
-                          )}
+                          {formatDateTime(loan.return_date, "Not returned")}
                         </td>
 
-                        <td>
-                          {formatDisplay(loan.return_condition)}
-                        </td>
+                        <td>{formatDisplay(loan.return_condition)}</td>
 
                         <td>
                           <StatusBadge
-                            status={
-                              returned ? "returned" : "active"
-                            }
+                            status={returned ? "returned" : "active"}
                           />
                         </td>
                       </tr>
@@ -511,11 +449,7 @@ function EquipmentDetails({
             <tr>
               <th scope="row">Location</th>
 
-              <td
-                className={
-                  !item.location ? "cell-muted" : undefined
-                }
-              >
+              <td className={!item.location ? "cell-muted" : undefined}>
                 {item.location || formatDisplay(null)}
               </td>
             </tr>
@@ -531,19 +465,13 @@ function EquipmentDetails({
             <tr>
               <th scope="row">Condition</th>
 
-              <td>
-                {formatDisplay(item.equipment_condition)}
-              </td>
+              <td>{formatDisplay(item.equipment_condition)}</td>
             </tr>
 
             <tr>
               <th scope="row">Description</th>
 
-              <td
-                className={
-                  !item.description ? "cell-muted" : undefined
-                }
-              >
+              <td className={!item.description ? "cell-muted" : undefined}>
                 {item.description || formatDisplay(null)}
               </td>
             </tr>
@@ -580,10 +508,7 @@ function EquipmentDetails({
 
       {/* Loan history is not available to borrowers */}
       {canViewHistory && (
-        <EquipmentLoanHistory
-          key={item.id}
-          equipmentId={item.id}
-        />
+        <EquipmentLoanHistory key={item.id} equipmentId={item.id} />
       )}
     </>
   );
@@ -603,8 +528,7 @@ export default function Equipment() {
   // Search and filters
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [conditionFilter, setConditionFilter] =
-    useState("all");
+  const [conditionFilter, setConditionFilter] = useState("all");
 
   // Add/Edit form
   const [formMode, setFormMode] = useState(null);
@@ -623,20 +547,13 @@ export default function Equipment() {
   const isBorrower = role === "borrower";
 
   const canViewEquipment =
-    role === "borrower" ||
-    role === "lab_staff" ||
-    role === "department_lead";
+    role === "borrower" || role === "lab_staff" || role === "department_lead";
 
-  const canManageEquipment =
-    role === "lab_staff" ||
-    role === "department_lead";
+  const canManageEquipment = role === "lab_staff" || role === "department_lead";
 
-  const canDeleteEquipment =
-    role === "department_lead";
+  const canDeleteEquipment = role === "department_lead";
 
-  const canViewHistory =
-    role === "lab_staff" ||
-    role === "department_lead";
+  const canViewHistory = role === "lab_staff" || role === "department_lead";
 
   // Load authenticated session and equipment
   useEffect(() => {
@@ -649,19 +566,10 @@ export default function Equipment() {
       try {
         const session = await api("/session");
 
-        const userRole =
-          session.role ?? session.user?.role;
+        const userRole = session.role ?? session.user?.role;
 
-        if (
-          ![
-            "borrower",
-            "lab_staff",
-            "department_lead",
-          ].includes(userRole)
-        ) {
-          throw new Error(
-            "You do not have permission to view equipment.",
-          );
+        if (!["borrower", "lab_staff", "department_lead"].includes(userRole)) {
+          throw new Error("You do not have permission to view equipment.");
         }
 
         const data = await api("/equipment");
@@ -733,18 +641,12 @@ export default function Equipment() {
     );
 
     const matchesStatus =
-      statusFilter === "all" ||
-      item.status === statusFilter;
+      statusFilter === "all" || item.status === statusFilter;
 
     const matchesCondition =
-      conditionFilter === "all" ||
-      item.equipment_condition === conditionFilter;
+      conditionFilter === "all" || item.equipment_condition === conditionFilter;
 
-    return (
-      matchesSearch &&
-      matchesStatus &&
-      matchesCondition
-    );
+    return matchesSearch && matchesStatus && matchesCondition;
   });
 
   function clearFeedback() {
@@ -899,9 +801,7 @@ export default function Equipment() {
       <div className="page-container">
         <PageHeader title="Equipment" />
 
-        <LoadingState>
-          Loading equipment...
-        </LoadingState>
+        <LoadingState>Loading equipment...</LoadingState>
       </div>
     );
   }
@@ -913,8 +813,7 @@ export default function Equipment() {
         <PageHeader title="Equipment" />
 
         <Message type="error">
-          {error ||
-            "You do not have permission to view equipment."}
+          {error || "You do not have permission to view equipment."}
         </Message>
       </div>
     );
@@ -924,39 +823,29 @@ export default function Equipment() {
     <div className="page-container">
       {/* Shared Page Header */}
       <PageHeader
-        title={
-          isBorrower
-            ? "Equipment Inventory"
-            : "Equipment Management"
-        }
+        title={isBorrower ? "Equipment Inventory" : "Equipment Management"}
         description={
           isBorrower
             ? "Browse equipment, availability, and condition."
             : "Manage equipment inventory, availability, and loan history."
         }
       >
-        {canManageEquipment &&
-          !equipmentId &&
-          !formMode && (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleAdd}
-              disabled={saving}
-            >
-              + Add Equipment
-            </button>
-          )}
+        {canManageEquipment && !equipmentId && !formMode && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleAdd}
+            disabled={saving}
+          >
+            + Add Equipment
+          </button>
+        )}
       </PageHeader>
 
       {/* Shared Feedback Messages */}
-      {error && (
-        <Message type="error">{error}</Message>
-      )}
+      {error && <Message type="error">{error}</Message>}
 
-      {message && (
-        <Message type="success">{message}</Message>
-      )}
+      {message && <Message type="success">{message}</Message>}
 
       {formMode && canManageEquipment ? (
         // Add/Edit Equipment Form
@@ -984,9 +873,7 @@ export default function Equipment() {
           />
         ) : (
           <>
-            <EmptyState>
-              Equipment not found.
-            </EmptyState>
+            <EmptyState>Equipment not found.</EmptyState>
 
             <div className="form-actions">
               <button
@@ -1035,38 +922,26 @@ export default function Equipment() {
             {/* Search and Filters */}
             <div className="loan-filters">
               {/* Search */}
-              <FormField
-                label="Search Equipment"
-                id="equipment-search"
-              >
+              <FormField label="Search Equipment" id="equipment-search">
                 <input
                   id="equipment-search"
                   type="search"
                   className="form-control"
                   placeholder="Search equipment..."
                   value={search}
-                  onChange={(event) =>
-                    setSearch(event.target.value)
-                  }
+                  onChange={(event) => setSearch(event.target.value)}
                 />
               </FormField>
 
               {/* Status Filter */}
-              <FormField
-                label="Status"
-                id="equipment-status-filter"
-              >
+              <FormField label="Status" id="equipment-status-filter">
                 <select
                   id="equipment-status-filter"
                   className="form-control"
                   value={statusFilter}
-                  onChange={(event) =>
-                    setStatusFilter(event.target.value)
-                  }
+                  onChange={(event) => setStatusFilter(event.target.value)}
                 >
-                  <option value="all">
-                    All Statuses
-                  </option>
+                  <option value="all">All Statuses</option>
 
                   {STATUSES.map((status) => (
                     <option key={status} value={status}>
@@ -1077,27 +952,17 @@ export default function Equipment() {
               </FormField>
 
               {/* Condition Filter */}
-              <FormField
-                label="Condition"
-                id="equipment-condition-filter"
-              >
+              <FormField label="Condition" id="equipment-condition-filter">
                 <select
                   id="equipment-condition-filter"
                   className="form-control"
                   value={conditionFilter}
-                  onChange={(event) =>
-                    setConditionFilter(event.target.value)
-                  }
+                  onChange={(event) => setConditionFilter(event.target.value)}
                 >
-                  <option value="all">
-                    All Conditions
-                  </option>
+                  <option value="all">All Conditions</option>
 
                   {CONDITIONS.map((condition) => (
-                    <option
-                      key={condition}
-                      value={condition}
-                    >
+                    <option key={condition} value={condition}>
                       {formatDisplay(condition)}
                     </option>
                   ))}
@@ -1118,8 +983,8 @@ export default function Equipment() {
 
             {/* Results Count */}
             <p className="cell-muted">
-              Showing {filteredEquipment.length} of{" "}
-              {equipment.length} equipment items
+              Showing {filteredEquipment.length} of {equipment.length} equipment
+              items
             </p>
 
             {/* Equipment Inventory Table */}
@@ -1135,10 +1000,7 @@ export default function Equipment() {
                   <th scope="col">Status</th>
                   <th scope="col">Condition</th>
 
-                  <th
-                    scope="col"
-                    className="cell-actions"
-                  >
+                  <th scope="col" className="cell-actions">
                     Actions
                   </th>
                 </tr>
@@ -1154,13 +1016,7 @@ export default function Equipment() {
                     <td>{item.asset_tag}</td>
 
                     {/* Location */}
-                    <td
-                      className={
-                        !item.location
-                          ? "cell-muted"
-                          : undefined
-                      }
-                    >
+                    <td className={!item.location ? "cell-muted" : undefined}>
                       {item.location || formatDisplay(null)}
                     </td>
 
@@ -1170,11 +1026,7 @@ export default function Equipment() {
                     </td>
 
                     {/* Condition */}
-                    <td>
-                      {formatDisplay(
-                        item.equipment_condition,
-                      )}
-                    </td>
+                    <td>{formatDisplay(item.equipment_condition)}</td>
 
                     {/* Actions */}
                     <td className="cell-actions">
@@ -1182,9 +1034,7 @@ export default function Equipment() {
                         <button
                           type="button"
                           className="btn btn-secondary"
-                          onClick={() =>
-                            handleViewDetails(item)
-                          }
+                          onClick={() => handleViewDetails(item)}
                           disabled={saving}
                         >
                           View
@@ -1205,9 +1055,7 @@ export default function Equipment() {
                           <button
                             type="button"
                             className="btn btn-danger"
-                            onClick={() =>
-                              handleDelete(item)
-                            }
+                            onClick={() => handleDelete(item)}
                             disabled={saving}
                           >
                             Delete
