@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { useUser } from "./context/UserContext";
 
@@ -21,6 +21,8 @@ import Checkout from "./Checkout";
 import CheckInEquipment from "./CheckInEquipment";
 import OverdueEquipment from "./OverdueEquipment";
 import Loans from "./Loans";
+import Footer from "./Footer";
+import Header from "./Header";
 
 import "./App.css";
 
@@ -78,48 +80,12 @@ function BorrowerRoute({ children }) {
 }
 
 export default function App() {
-  const { user, loading } = useUser();
+
 
   return (
     <BrowserRouter>
-      {/* Navigation Bar */}
-      <nav>
-        <Link to="/">Home</Link> - <Link to="/about">About</Link> -{" "}
-        {/* Staff navigation */}
-        {!loading && ["lab_staff", "department_lead"].includes(user?.role) && (
-          <>
-            <Link to="/add-user">Add User</Link> -{" "}
-            <Link to="/view-users">View Users</Link> -{" "}
-            <Link to="/user-history">User History</Link> -{" "}
-            <Link to="/active-user-loans">Active User Loans</Link> -{" "}
-            <Link to="/add-equipment">Add Equipment</Link> -{" "}
-            <Link to="/loans">Loans</Link> -{" "}
-            <Link to="/checkout-equipment">Equipment Checkout</Link> -{" "}
-            <Link to="/check-in-equipment">Check In Equipment</Link> -{" "}
-            <Link to="/overdue-equipment">Overdue Equipment</Link> -{" "}
-            <Link to="/equipment-history">Equipment History</Link> -{" "}
-          </>
-        )}
-        {/* Authenticated user navigation */}
-        {!loading && user && (
-          <>
-            <Link to="/view-equipment">View Equipment</Link> -{" "}
-          </>
-        )}
-        {!loading &&
-          (user ? (
-            <Link to="/logout">Logout</Link>
-          ) : (
-            <Link to="/login">Login</Link>
-          ))}
-        {/* Borrower navigation */}
-        {!loading && user?.role === "borrower" && (
-          <>
-            {" "}
-            - <Link to="/my-loans">My Loans</Link>
-          </>
-        )}
-      </nav>
+      
+      <Header/>
 
       {/* Route Switchboard */}
       <Routes>
@@ -203,7 +169,7 @@ export default function App() {
 
         {/* Equipment checkout */}
         <Route
-          path="/loans"
+          path="/view-loans"
           element={
             <StaffRoute>
               <Loans />
@@ -250,6 +216,7 @@ export default function App() {
           }
         />
       </Routes>
+      <Footer/>
     </BrowserRouter>
   );
 }
