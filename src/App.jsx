@@ -80,12 +80,9 @@ function BorrowerRoute({ children }) {
 }
 
 export default function App() {
-
-
   return (
     <BrowserRouter>
-      
-      <Header/>
+      <Header />
 
       {/* Route Switchboard */}
       <Routes>
@@ -216,7 +213,7 @@ export default function App() {
           }
         />
       </Routes>
-      <Footer/>
+      <Footer />
     </BrowserRouter>
   );
 }
