@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { useUser } from "./context/UserContext";
 
@@ -19,6 +19,8 @@ import Users from "./Users";
 // Sprint 3 equipment checkout, check-in, and overdue features.
 import Checkout from "./Checkout";
 import Loans from "./Loans";
+import Footer from "./Footer";
+import Header from "./Header";
 
 import "./App.css";
 
@@ -76,40 +78,9 @@ function BorrowerRoute({ children }) {
 }
 
 export default function App() {
-  const { user, loading } = useUser();
-
   return (
     <BrowserRouter>
-      {/* Navigation Bar */}
-      <nav>
-        <Link to="/">Home</Link> {" - "}
-        {/* Staff navigation */}
-        {!loading && ["lab_staff", "department_lead"].includes(user?.role) && (
-          <>
-            <Link to="/users">Users</Link> - <Link to="/loans">Loans</Link> -{" "}
-            <Link to="/checkout-equipment">Equipment Checkout</Link> -{" "}
-          </>
-        )}
-        {/* Authenticated user navigation */}
-        {!loading && user && (
-          <>
-            <Link to="/equipment">Equipment</Link> -{" "}
-          </>
-        )}
-        {!loading &&
-          (user ? (
-            <Link to="/logout">Logout</Link>
-          ) : (
-            <Link to="/login">Login</Link>
-          ))}
-        {/* Borrower navigation */}
-        {!loading && user?.role === "borrower" && (
-          <>
-            {" "}
-            - <Link to="/my-loans">My Loans</Link>
-          </>
-        )}
-      </nav>
+      <Header />
 
       {/* Route Switchboard */}
       <Routes>
@@ -119,17 +90,9 @@ export default function App() {
         <Route path="/login" element={<Login />} />
 
         {/* Authenticated user routes */}
-        <Route
-          path="/view-equipment"
-          element={
-            <ProtectedRoute>
-              <ViewEquipment />
-            </ProtectedRoute>
-          }
-        />
 
         <Route
-          path="/equipment"
+          path="/view-equipment"
           element={
             <ProtectedRoute>
               <Equipment />
@@ -138,7 +101,7 @@ export default function App() {
         />
 
         <Route
-          path="/users"
+          path="/view-users"
           element={
             <ProtectedRoute>
               <Users />
@@ -203,7 +166,7 @@ export default function App() {
 
         {/* Equipment checkout */}
         <Route
-          path="/loans"
+          path="/view-loans"
           element={
             <StaffRoute>
               <Loans />
@@ -232,6 +195,7 @@ export default function App() {
           }
         />
       </Routes>
+      <Footer />
     </BrowserRouter>
   );
 }
