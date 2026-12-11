@@ -1,5 +1,21 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+
+import { api } from "./api";
+
+import ConfirmDialog from "./components/ConfirmDialog";
+import DataTable from "./components/DataTable";
+import {
+  Message,
+  LoadingState,
+  EmptyState,
+} from "./components/Feedback";
+import FormField from "./components/FormField";
+import PageHeader from "./components/PageHeader";
+import StatusBadge from "./components/StatusBadge";
+
+import { formatDisplay } from "./utils/formatDisplay.mjs";
 import { formatDate } from "./utils/dates.mjs";
 
 import {
@@ -7,8 +23,11 @@ import {
   sortLoansByCheckoutDate,
 } from "./utils/loanDisplay.mjs";
 
-import { api } from "./api";
-import "./Users.css";
+const ROLES = [
+  "borrower",
+  "lab_staff",
+  "department_lead",
+];
 
 const EMPTY_FORM = {
   name: "",
@@ -18,102 +37,86 @@ const EMPTY_FORM = {
   is_active: true,
 };
 
-const ROLES = {
-  borrower: "Borrower",
-  lab_staff: "Lab Staff",
-  department_lead: "Department Lead",
-};
-
-// Convert database active status to a boolean
 function isActive(value) {
   return value === true || Number(value) === 1;
 }
 
-// Account status badge
-function StatusBadge({ active }) {
-  return (
-    <span
-      className={`usr-badge ${
-        isActive(active) ? "usr-badge-active" : "usr-badge-inactive"
-      }`}
-    >
-      {isActive(active) ? "Active" : "Inactive"}
-    </span>
-  );
-}
-
-// User role badge
-function RoleBadge({ role }) {
-  return (
-    <span className={`usr-badge usr-badge-${role}`}>{ROLES[role] || role}</span>
-  );
-}
-
 // Shared Add/Edit User form
-function UserForm({ initialData, users, onSave, onCancel, saving }) {
+function UserForm({
+  initialData,
+  users,
+  onSave,
+  onCancel,
+  saving,
+}) {
   const isEditing = Boolean(initialData?.id);
 
   const [formData, setFormData] = useState({
     ...EMPTY_FORM,
     ...initialData,
     password: "",
-    is_active: isEditing ? isActive(initialData.is_active) : true,
+    is_active: isEditing
+      ? isActive(initialData.is_active)
+      : true,
   });
 
   const [errors, setErrors] = useState({});
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+  function handleChange(event) {
+    const { name, value, type, checked } = event.target;
 
-    setFormData((prev) => ({
-      ...prev,
+    setFormData((previous) => ({
+      ...previous,
       [name]: type === "checkbox" ? checked : value,
     }));
 
-    setErrors((prev) => ({
-      ...prev,
+    setErrors((previous) => ({
+      ...previous,
       [name]: "",
     }));
-  };
+  }
 
-  // Inline form validation
-  const validate = () => {
-    const newErrors = {};
+  function validate() {
+    const nextErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = "Name is required.";
+      nextErrors.name = "Name is required.";
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      newErrors.email = "Enter a valid email address.";
+      nextErrors.email = "Email is required.";
+    } else if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        formData.email.trim(),
+      )
+    ) {
+      nextErrors.email = "Enter a valid email address.";
     } else if (
       users.some(
         (user) =>
-          user.id !== initialData?.id &&
+          String(user.id) !== String(initialData?.id) &&
           user.email?.trim().toLowerCase() ===
             formData.email.trim().toLowerCase(),
       )
     ) {
-      newErrors.email = "This email is already in use.";
+      nextErrors.email = "This email is already in use.";
     }
 
     if (!isEditing && !formData.password.trim()) {
-      newErrors.password = "Password is required.";
+      nextErrors.password = "Password is required.";
     }
 
-    if (!Object.hasOwn(ROLES, formData.role)) {
-      newErrors.role = "Select a valid role.";
+    if (!ROLES.includes(formData.role)) {
+      nextErrors.role = "Select a valid role.";
     }
 
-    setErrors(newErrors);
+    setErrors(nextErrors);
 
-    return Object.keys(newErrors).length === 0;
-  };
+    return Object.keys(nextErrors).length === 0;
+  }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  function handleSubmit(event) {
+    event.preventDefault();
 
     if (saving || !validate()) return;
 
@@ -130,142 +133,147 @@ function UserForm({ initialData, users, onSave, onCancel, saving }) {
     }
 
     onSave(payload);
-  };
+  }
+
+  function fieldProps(name) {
+    const id = `user-${name}`;
+
+    return {
+      id,
+      name,
+      className: "form-control",
+      value: formData[name],
+      onChange: handleChange,
+      disabled: saving,
+      "aria-invalid": Boolean(errors[name]),
+      "aria-describedby": errors[name]
+        ? `${id}-error`
+        : undefined,
+    };
+  }
 
   return (
-    <div className="usr-form-card">
+    <section>
       <h2>{isEditing ? "Edit User" : "Add User"}</h2>
 
-      <p className="usr-muted">
+      <p className="page-description">
         {isEditing
           ? "Update the user's account information."
           : "Create a new equipment checkout account."}
       </p>
 
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="usr-form-grid">
-          {/* Name */}
-          <div className="usr-field">
-            <label htmlFor="usr-name">Full Name *</label>
+      <form
+        className="data-form dashboard-section"
+        onSubmit={handleSubmit}
+        noValidate
+      >
+        <FormField
+          label="Full Name"
+          id="user-name"
+          required
+          error={errors.name}
+        >
+          <input
+            {...fieldProps("name")}
+            type="text"
+            placeholder="Enter full name"
+            autoComplete="name"
+            required
+          />
+        </FormField>
 
+        <FormField
+          label="Email Address"
+          id="user-email"
+          required
+          error={errors.email}
+        >
+          <input
+            {...fieldProps("email")}
+            type="email"
+            placeholder="Enter email address"
+            autoComplete="email"
+            required
+          />
+        </FormField>
+
+        {!isEditing && (
+          <FormField
+            label="Password"
+            id="user-password"
+            required
+            error={errors.password}
+          >
             <input
-              id="usr-name"
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="Enter full name"
-              className={errors.name ? "usr-invalid" : ""}
+              {...fieldProps("password")}
+              type="password"
+              placeholder="Enter password"
+              autoComplete="new-password"
               required
             />
+          </FormField>
+        )}
 
-            {errors.name && (
-              <span className="usr-field-error">{errors.name}</span>
-            )}
-          </div>
+        <FormField
+          label="Role"
+          id="user-role"
+          required
+          error={errors.role}
+        >
+          <select {...fieldProps("role")} required>
+            {ROLES.map((role) => (
+              <option key={role} value={role}>
+                {formatDisplay(role)}
+              </option>
+            ))}
+          </select>
+        </FormField>
 
-          {/* Email */}
-          <div className="usr-field">
-            <label htmlFor="usr-email">Email Address *</label>
-
-            <input
-              id="usr-email"
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter email address"
-              className={errors.email ? "usr-invalid" : ""}
-              required
-            />
-
-            {errors.email && (
-              <span className="usr-field-error">{errors.email}</span>
-            )}
-          </div>
-
-          {/* Password - Add User Only */}
-          {!isEditing && (
-            <div className="usr-field">
-              <label htmlFor="usr-password">Password *</label>
-
-              <input
-                id="usr-password"
-                type="password"
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder="Enter password"
-                autoComplete="new-password"
-                className={errors.password ? "usr-invalid" : ""}
-                required
-              />
-
-              {errors.password && (
-                <span className="usr-field-error">{errors.password}</span>
-              )}
-            </div>
-          )}
-
-          {/* Role */}
-          <div className="usr-field">
-            <label htmlFor="usr-role">Role</label>
-
+        {isEditing && (
+          <FormField
+            label="Account Status"
+            id="user-is_active"
+          >
             <select
-              id="usr-role"
-              name="role"
-              value={formData.role}
-              onChange={handleChange}
-              className={errors.role ? "usr-invalid" : ""}
+              id="user-is_active"
+              className="form-control"
+              name="is_active"
+              value={formData.is_active ? "1" : "0"}
+              disabled={saving}
+              onChange={(event) =>
+                setFormData((previous) => ({
+                  ...previous,
+                  is_active: event.target.value === "1",
+                }))
+              }
             >
-              {Object.entries(ROLES).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              <option value="1">Active</option>
+              <option value="0">Inactive</option>
             </select>
 
-            {errors.role && (
-              <span className="usr-field-error">{errors.role}</span>
-            )}
-          </div>
+            <p className="field-help">
+              Inactive accounts should not be allowed
+              to log in.
+            </p>
+          </FormField>
+        )}
 
-          {/* Active Status - Edit User Only */}
-          {isEditing && (
-            <div className="usr-field">
-              <label>Account Status</label>
-
-              <label className="usr-checkbox-label">
-                <input
-                  type="checkbox"
-                  name="is_active"
-                  checked={formData.is_active}
-                  onChange={handleChange}
-                />
-
-                <span>Account is active</span>
-              </label>
-
-              <span className="usr-field-hint">
-                Inactive accounts should not be allowed to log in.
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Form Actions */}
-        <div className="usr-form-actions">
+        <div className="form-actions">
           <button
             type="submit"
-            className="usr-btn usr-btn-primary"
+            className="btn btn-primary"
             disabled={saving}
           >
-            {saving ? "Saving..." : isEditing ? "Save Changes" : "Create User"}
+            {saving
+              ? "Saving..."
+              : isEditing
+                ? "Save Changes"
+                : "Create User"}
           </button>
 
           <button
             type="button"
-            className="usr-btn usr-btn-secondary"
+            className="btn btn-secondary"
             onClick={onCancel}
             disabled={saving}
           >
@@ -273,7 +281,7 @@ function UserForm({ initialData, users, onSave, onCancel, saving }) {
           </button>
         </div>
       </form>
-    </div>
+    </section>
   );
 }
 
@@ -294,18 +302,19 @@ function UserLoanHistory({ userId }) {
       setEquipment([]);
 
       try {
-        const [loansData, equipmentData] = await Promise.all([
-          api(`/loans/borrower/history/${userId}`),
-          api("/equipment"),
-        ]);
+        const [loansData, equipmentData] =
+          await Promise.all([
+            api(`/loans/borrower/history/${userId}`),
+            api("/equipment"),
+          ]);
 
         if (!cancelled) {
           setLoans(loansData);
           setEquipment(equipmentData);
         }
-      } catch (err) {
+      } catch (error) {
         if (!cancelled) {
-          setError(err.message);
+          setError(error.message);
         }
       } finally {
         if (!cancelled) {
@@ -323,180 +332,188 @@ function UserLoanHistory({ userId }) {
 
   const sortedLoans = sortLoansByCheckoutDate(loans);
 
-  const activeLoans = loans.filter((loan) => loan.return_date == null).length;
+  const activeLoans = loans.filter(
+    (loan) => loan.return_date == null,
+  ).length;
 
   const returnedLoans = loans.length - activeLoans;
 
   return (
-    <div className="usr-history-card">
+    <section className="dashboard-section">
       <h2>Loan History</h2>
 
-      <p className="usr-muted">
+      <p className="page-description">
         Equipment checkout and return records for this user.
       </p>
 
-      {loading && <p>Loading loan history...</p>}
+      <div className="dashboard-section">
+        {loading ? (
+          <LoadingState>Loading loan history...</LoadingState>
+        ) : error ? (
+          <Message type="error">{error}</Message>
+        ) : (
+          <>
+            <div className="dashboard-stats">
+              <div className="dashboard-stat">
+                <span>Total Loans</span>
+                <strong>{loans.length}</strong>
+              </div>
 
-      {error && <div className="usr-alert usr-alert-error">{error}</div>}
+              <div className="dashboard-stat">
+                <span>Active Loans</span>
+                <strong>{activeLoans}</strong>
+              </div>
 
-      {!loading && !error && (
-        <>
-          {/* Loan Statistics */}
-          <div className="usr-stats-grid">
-            <div className="usr-stat-card">
-              <span className="usr-stat-label">Total Loans</span>
-
-              <strong>{loans.length}</strong>
+              <div className="dashboard-stat">
+                <span>Returned</span>
+                <strong>{returnedLoans}</strong>
+              </div>
             </div>
 
-            <div className="usr-stat-card">
-              <span className="usr-stat-label">Active Loans</span>
-
-              <strong className="usr-text-warning">{activeLoans}</strong>
-            </div>
-
-            <div className="usr-stat-card">
-              <span className="usr-stat-label">Returned</span>
-
-              <strong className="usr-text-success">{returnedLoans}</strong>
-            </div>
-          </div>
-
-          {loans.length === 0 ? (
-            <div className="usr-empty">
-              User does not have any loan history.
-            </div>
-          ) : (
-            <div className="usr-table-wrapper">
-              <table className="usr-table">
+            <div className="dashboard-section">
+              <DataTable
+                isEmpty={sortedLoans.length === 0}
+                emptyMessage="User does not have any loan history."
+              >
                 <thead>
                   <tr>
-                    <th>Equipment</th>
-                    <th>Asset Tag</th>
-                    <th>Checkout Date</th>
-                    <th>Due Date</th>
-                    <th>Return Date</th>
-                    <th>Return Condition</th>
-                    <th>Status</th>
+                    <th scope="col">Equipment</th>
+                    <th scope="col">Asset Tag</th>
+                    <th scope="col" className="cell-date">
+                      Checkout Date
+                    </th>
+                    <th scope="col" className="cell-date">
+                      Due Date
+                    </th>
+                    <th scope="col" className="cell-date">
+                      Return Date
+                    </th>
+                    <th scope="col">Return Condition</th>
+                    <th scope="col">Status</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {sortedLoans.map((loan) => {
-                    const item = findEquipment(equipment, loan.equipment_id);
+                    const item = findEquipment(
+                      equipment,
+                      loan.equipment_id,
+                    );
 
-                    const returned = loan.return_date != null;
+                    const returned =
+                      loan.return_date != null;
 
                     return (
                       <tr key={loan.id}>
-                        <td>{item?.name ?? "N/A"}</td>
+                        <td className={!item?.name ? "cell-muted" : undefined}>
+                          {item?.name || formatDisplay(null)}
+                        </td>
 
-                        <td>{item?.asset_tag ?? "N/A"}</td>
+                        <td className={!item?.asset_tag ? "cell-muted" : undefined}>
+                          {item?.asset_tag || formatDisplay(null)}
+                        </td>
 
-                        <td>{formatDate(loan.checkout_date)}</td>
+                        <td className="cell-date">
+                          {formatDate(
+                            loan.checkout_date,
+                            formatDisplay(null),
+                          )}
+                        </td>
 
-                        <td>{formatDate(loan.due_date)}</td>
+                        <td className="cell-date">
+                          {formatDate(
+                            loan.due_date,
+                            formatDisplay(null),
+                          )}
+                        </td>
 
-                        <td>
-                          {returned
-                            ? formatDate(loan.return_date)
-                            : "Not Returned"}
+                        <td className="cell-date">
+                          {formatDate(
+                            loan.return_date,
+                            "Not returned",
+                          )}
                         </td>
 
                         <td>
-                          {loan.return_condition
-                            ? loan.return_condition.replaceAll("_", " ")
-                            : "N/A"}
+                          {formatDisplay(loan.return_condition)}
                         </td>
 
                         <td>
-                          <span
-                            className={`usr-badge ${
-                              returned
-                                ? "usr-badge-returned"
-                                : "usr-badge-on-loan"
-                            }`}
-                          >
-                            {returned ? "Returned" : "Active"}
-                          </span>
+                          <StatusBadge
+                            status={returned ? "returned" : "active"}
+                          />
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
-          )}
-        </>
-      )}
-    </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
 // Individual user details
-function UserDetails({ user, onBack, onEdit, onDelete, saving }) {
+function UserDetails({
+  user,
+  onBack,
+  onEdit,
+  onDelete,
+  saving,
+}) {
   return (
     <>
       <button
-        className="usr-btn usr-btn-secondary usr-back"
+        type="button"
+        className="btn btn-secondary"
         onClick={onBack}
         disabled={saving}
       >
         ← Back to Users
       </button>
 
-      <div className="usr-detail-card">
-        {/* User Header */}
-        <div className="usr-detail-header">
-          <div className="usr-user-identity">
-            <div className="usr-avatar">
-              {user.name?.trim().charAt(0).toUpperCase() || "?"}
-            </div>
+      <section className="dashboard-section">
+        <h2>User Details</h2>
 
-            <div>
-              <h2>{user.name}</h2>
-              <p>{user.email}</p>
-            </div>
-          </div>
+        <DataTable>
+          <tbody>
+            <tr>
+              <th scope="row">Full Name</th>
+              <td>{user.name}</td>
+            </tr>
 
-          <div className="usr-badge-group">
-            <RoleBadge role={user.role} />
+            <tr>
+              <th scope="row">Email Address</th>
+              <td>{user.email}</td>
+            </tr>
 
-            <StatusBadge active={user.is_active} />
-          </div>
-        </div>
+            <tr>
+              <th scope="row">Role</th>
+              <td>{formatDisplay(user.role)}</td>
+            </tr>
 
-        {/* User Information */}
-        <div className="usr-detail-grid">
-          <div>
-            <span className="usr-detail-label">Full Name</span>
+            <tr>
+              <th scope="row">Account Status</th>
+              <td>
+                <StatusBadge
+                  status={
+                    isActive(user.is_active)
+                      ? "active"
+                      : "inactive"
+                  }
+                />
+              </td>
+            </tr>
+          </tbody>
+        </DataTable>
 
-            <p>{user.name}</p>
-          </div>
-
-          <div>
-            <span className="usr-detail-label">Email Address</span>
-
-            <p>{user.email}</p>
-          </div>
-
-          <div>
-            <span className="usr-detail-label">Account Role</span>
-
-            <p>{ROLES[user.role] || user.role}</p>
-          </div>
-
-          <div>
-            <span className="usr-detail-label">Account Status</span>
-
-            <p>{isActive(user.is_active) ? "Active" : "Inactive"}</p>
-          </div>
-        </div>
-
-        {/* User Actions */}
-        <div className="usr-form-actions">
+        <div className="form-actions">
           <button
-            className="usr-btn usr-btn-primary"
+            type="button"
+            className="btn btn-primary"
             onClick={() => onEdit(user)}
             disabled={saving}
           >
@@ -504,17 +521,20 @@ function UserDetails({ user, onBack, onEdit, onDelete, saving }) {
           </button>
 
           <button
-            className="usr-btn usr-btn-danger"
+            type="button"
+            className="btn btn-danger"
             onClick={() => onDelete(user)}
             disabled={saving}
           >
             Delete User
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* User Loan History */}
-      <UserLoanHistory key={user.id} userId={user.id} />
+      <UserLoanHistory
+        key={user.id}
+        userId={user.id}
+      />
     </>
   );
 }
@@ -524,22 +544,18 @@ export default function Users() {
   const navigate = useNavigate();
   const { userId } = useParams();
 
-  // Authentication
   const [role, setRole] = useState(null);
-
-  // User data
   const [users, setUsers] = useState([]);
 
-  // Search and filters
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  // Add/Edit form
   const [formMode, setFormMode] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
 
-  // Loading and feedback
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -547,7 +563,7 @@ export default function Users() {
 
   const canManageUsers = role === "department_lead";
 
-  // Load authenticated session and users
+  // Load session and users
   useEffect(() => {
     let cancelled = false;
 
@@ -558,24 +574,24 @@ export default function Users() {
       try {
         const session = await api("/session");
 
-        const userRole = session.role ?? session.user?.role;
+        const userRole =
+          session.role ?? session.user?.role;
 
         if (userRole !== "department_lead") {
-          throw new Error("You do not have permission to manage users.");
+          throw new Error(
+            "You do not have permission to manage users.",
+          );
         }
-
-        if (cancelled) return;
-
-        setRole(userRole);
 
         const data = await api("/users");
 
         if (!cancelled) {
+          setRole(userRole);
           setUsers(data);
         }
-      } catch (err) {
+      } catch (error) {
         if (!cancelled) {
-          setError(err.message);
+          setError(error.message);
         }
       } finally {
         if (!cancelled) {
@@ -595,13 +611,16 @@ export default function Users() {
   useEffect(() => {
     setFormMode(null);
     setEditingUser(null);
+    setDeleteTarget(null);
   }, [userId]);
 
-  // Find the selected user
-  const selectedUser = users.find((user) => String(user.id) === userId);
+  const selectedUser = users.find(
+    (user) => String(user.id) === userId,
+  );
 
-  // User statistics
-  const activeUsers = users.filter((user) => isActive(user.is_active)).length;
+  const activeUsers = users.filter((user) =>
+    isActive(user.is_active),
+  ).length;
 
   const inactiveUsers = users.length - activeUsers;
 
@@ -609,51 +628,55 @@ export default function Users() {
   const filteredUsers = users.filter((user) => {
     const query = search.trim().toLowerCase();
 
-    const matchesSearch = [user.name, user.email].some((value) =>
-      String(value || "")
-        .toLowerCase()
-        .includes(query),
+    const matchesSearch = [
+      user.name,
+      user.email,
+    ].some((value) =>
+      String(value ?? "").toLowerCase().includes(query),
     );
 
-    const matchesRole = roleFilter === "all" || user.role === roleFilter;
+    const matchesRole =
+      roleFilter === "all" ||
+      user.role === roleFilter;
 
     const matchesStatus =
       statusFilter === "all" ||
-      (statusFilter === "active" && isActive(user.is_active)) ||
-      (statusFilter === "inactive" && !isActive(user.is_active));
+      (statusFilter === "active" &&
+        isActive(user.is_active)) ||
+      (statusFilter === "inactive" &&
+        !isActive(user.is_active));
 
     return matchesSearch && matchesRole && matchesStatus;
   });
 
-  // Open Add User form
-  const handleAdd = () => {
+  function clearFeedback() {
+    setError("");
+    setMessage("");
+  }
+
+  function handleAdd() {
     if (!canManageUsers || saving) return;
 
+    clearFeedback();
     setEditingUser(null);
     setFormMode("add");
-    setError("");
-    setMessage("");
-  };
+  }
 
-  // Open Edit User form
-  const handleEdit = (user) => {
+  function handleEdit(user) {
     if (!canManageUsers || saving) return;
 
+    clearFeedback();
     setEditingUser(user);
     setFormMode("edit");
-    setError("");
-    setMessage("");
-  };
+  }
 
-  // Close form
-  const handleCancel = () => {
+  function handleCancel() {
     setFormMode(null);
     setEditingUser(null);
     setError("");
-  };
+  }
 
-  // Shared Add/Edit handler
-  const handleSave = async (formData) => {
+  async function handleSave(formData) {
     if (!canManageUsers || saving) return;
 
     if (formMode !== "add" && formMode !== "edit") {
@@ -665,8 +688,7 @@ export default function Users() {
     }
 
     setSaving(true);
-    setError("");
-    setMessage("");
+    clearFeedback();
 
     let mutationSucceeded = false;
 
@@ -692,140 +714,129 @@ export default function Users() {
       setFormMode(null);
       setEditingUser(null);
 
-      // Refresh users
       const data = await api("/users");
 
       setUsers(data);
-    } catch (err) {
+    } catch (error) {
       setError(
         mutationSucceeded
           ? "User was saved, but the list could not be refreshed. Please reload the page."
-          : err.message,
+          : error.message,
       );
     } finally {
       setSaving(false);
     }
-  };
+  }
 
-  // Delete user
-  const handleDelete = async (user) => {
+  // Open the shared confirmation dialog
+  function handleDelete(user) {
     if (!canManageUsers || saving) return;
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${user.name}" (${user.email})?`,
-    );
+    clearFeedback();
+    setDeleteTarget(user);
+  }
 
-    if (!confirmed) return;
+  // Perform deletion after confirmation
+  async function handleConfirmDelete() {
+    if (!canManageUsers || !deleteTarget || saving) {
+      return;
+    }
 
+    const target = deleteTarget;
+
+    setDeleteTarget(null);
     setSaving(true);
-    setError("");
-    setMessage("");
+    clearFeedback();
 
     try {
-      await api(`/users/${user.id}`, {
+      await api(`/users/${target.id}`, {
         method: "DELETE",
       });
 
-      setUsers((prev) => prev.filter((item) => item.id !== user.id));
+      setUsers((previous) =>
+        previous.filter((user) => user.id !== target.id),
+      );
 
       setMessage("User deleted successfully!");
 
       if (userId) {
         navigate("/users");
       }
-    } catch (err) {
-      setError(err.message);
+    } catch (error) {
+      setError(error.message);
     } finally {
       setSaving(false);
     }
-  };
+  }
 
-  // Open individual user details
-  const handleViewDetails = (user) => {
+  function handleViewDetails(user) {
     if (saving) return;
 
-    setError("");
-    setMessage("");
-
+    clearFeedback();
     navigate(`/users/${user.id}`);
-  };
+  }
 
-  // Return to user list
-  const handleBack = () => {
-    setError("");
-    setMessage("");
-
+  function handleBack() {
+    clearFeedback();
     navigate("/users");
-  };
+  }
 
-  // Reset all filters
-  const handleClearFilters = () => {
+  function handleClearFilters() {
     setSearch("");
     setRoleFilter("all");
     setStatusFilter("all");
-  };
+  }
 
-  // Loading
   if (loading) {
     return (
-      <div className="usr-page">
-        <p>Loading users...</p>
+      <div className="page-container">
+        <PageHeader title="User Management" />
+
+        <LoadingState>Loading users...</LoadingState>
       </div>
     );
   }
 
-  // Unauthorized
   if (!canManageUsers) {
     return (
-      <div className="usr-page">
-        <h1>User Management</h1>
+      <div className="page-container">
+        <PageHeader title="User Management" />
 
-        <div className="usr-alert usr-alert-error">
-          {error || "You do not have permission to manage users."}
-        </div>
+        <Message type="error">
+          {error ||
+            "You do not have permission to manage users."}
+        </Message>
       </div>
     );
   }
 
   return (
-    <div className="usr-page">
-      {/* Page Header */}
-      <div className="usr-page-header">
-        <div>
-          <h1>User Management</h1>
-
-          <p>Manage user accounts, permissions, and loan history.</p>
-        </div>
-
+    <div className="page-container">
+      <PageHeader
+        title="User Management"
+        description="Manage user accounts, permissions, and loan history."
+      >
         {!userId && !formMode && (
           <button
-            className="usr-btn usr-btn-primary"
+            type="button"
+            className="btn btn-primary"
             onClick={handleAdd}
             disabled={saving}
           >
             + Add User
           </button>
         )}
-      </div>
+      </PageHeader>
 
-      {/* Error Message */}
-      {error && (
-        <div className="usr-alert usr-alert-error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <Message type="error">{error}</Message>}
 
-      {/* Success Message */}
       {message && (
-        <div className="usr-alert usr-alert-success" role="status">
-          {message}
-        </div>
+        <Message type="success">{message}</Message>
       )}
 
       {formMode ? (
-        // Add/Edit User Form
         <UserForm
-          key={editingUser?.id || "new"}
+          key={editingUser?.id ?? "new"}
           initialData={editingUser}
           users={users}
           onSave={handleSave}
@@ -833,7 +844,6 @@ export default function Users() {
           saving={saving}
         />
       ) : userId ? (
-        // Individual User Details
         selectedUser ? (
           <UserDetails
             key={selectedUser.id}
@@ -844,195 +854,204 @@ export default function Users() {
             saving={saving}
           />
         ) : (
-          <div className="usr-empty">
-            <p>User not found or could not be loaded.</p>
+          <>
+            <EmptyState>User not found.</EmptyState>
 
-            <button className="usr-btn usr-btn-secondary" onClick={handleBack}>
-              Back to Users
-            </button>
-          </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleBack}
+              >
+                Back to Users
+              </button>
+            </div>
+          </>
         )
       ) : (
         <>
-          {/* User Statistics */}
-          <div className="usr-stats-grid">
-            <div className="usr-stat-card">
-              <span className="usr-stat-label">Total Users</span>
-
+          {/* User statistics */}
+          <div className="dashboard-stats">
+            <div className="dashboard-stat">
+              <span>Total Users</span>
               <strong>{users.length}</strong>
             </div>
 
-            <div className="usr-stat-card">
-              <span className="usr-stat-label">Active Users</span>
-
-              <strong className="usr-text-success">{activeUsers}</strong>
+            <div className="dashboard-stat">
+              <span>Active Users</span>
+              <strong>{activeUsers}</strong>
             </div>
 
-            <div className="usr-stat-card">
-              <span className="usr-stat-label">Inactive Users</span>
-
-              <strong className="usr-text-muted">{inactiveUsers}</strong>
+            <div className="dashboard-stat">
+              <span>Inactive Users</span>
+              <strong>{inactiveUsers}</strong>
             </div>
           </div>
 
-          {/* User List */}
-          <div className="usr-list-card">
-            {/* Search and Filters */}
-            <div className="usr-toolbar">
-              {/* Search */}
-              <div className="usr-search">
-                <label htmlFor="usr-search">Search Users</label>
+          <section className="dashboard-section">
+            <h2>Users</h2>
 
+            {/* Search and filters */}
+            <div className="loan-filters">
+              <FormField
+                label="Search Users"
+                id="user-search"
+              >
                 <input
-                  id="usr-search"
+                  id="user-search"
                   type="search"
+                  className="form-control"
                   placeholder="Search name or email..."
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
+                  onChange={(event) =>
+                    setSearch(event.target.value)
+                  }
                 />
-              </div>
+              </FormField>
 
-              {/* Role Filter */}
-              <div className="usr-filter">
-                <label htmlFor="usr-role-filter">Role</label>
-
+              <FormField
+                label="Role"
+                id="user-role-filter"
+              >
                 <select
-                  id="usr-role-filter"
+                  id="user-role-filter"
+                  className="form-control"
                   value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
+                  onChange={(event) =>
+                    setRoleFilter(event.target.value)
+                  }
                 >
                   <option value="all">All Roles</option>
 
-                  {Object.entries(ROLES).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
+                  {ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {formatDisplay(role)}
                     </option>
                   ))}
                 </select>
-              </div>
+              </FormField>
 
-              {/* Account Status Filter */}
-              <div className="usr-filter">
-                <label htmlFor="usr-status-filter">Status</label>
-
+              <FormField
+                label="Status"
+                id="user-status-filter"
+              >
                 <select
-                  id="usr-status-filter"
+                  id="user-status-filter"
+                  className="form-control"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={(event) =>
+                    setStatusFilter(event.target.value)
+                  }
                 >
                   <option value="all">All Statuses</option>
-
                   <option value="active">Active</option>
-
                   <option value="inactive">Inactive</option>
                 </select>
-              </div>
+              </FormField>
 
-              {/* Clear Filters */}
-              <button
-                className="usr-btn usr-btn-secondary"
-                onClick={handleClearFilters}
-              >
-                Clear Filters
-              </button>
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleClearFilters}
+                >
+                  Clear Filters
+                </button>
+              </div>
             </div>
 
-            {/* Results Count */}
-            <p className="usr-results">
-              Showing {filteredUsers.length} of {users.length} users
+            <p className="cell-muted">
+              Showing {filteredUsers.length} of{" "}
+              {users.length} users
             </p>
 
-            {/* User Table */}
-            <div className="usr-table-wrapper">
-              <table className="usr-table">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+            {/* User table */}
+            <DataTable
+              isEmpty={filteredUsers.length === 0}
+              emptyMessage="No users found."
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Role</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" className="cell-actions">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredUsers.map((user) => (
+                  <tr key={user.id}>
+                    <td>{user.name}</td>
+
+                    <td>{user.email}</td>
+
+                    <td>{formatDisplay(user.role)}</td>
+
+                    <td>
+                      <StatusBadge
+                        status={
+                          isActive(user.is_active)
+                            ? "active"
+                            : "inactive"
+                        }
+                      />
+                    </td>
+
+                    <td className="cell-actions">
+                      <div className="row-actions">
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => handleViewDetails(user)}
+                          disabled={saving}
+                        >
+                          View
+                        </button>
+
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() => handleEdit(user)}
+                          disabled={saving}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          className="btn btn-danger"
+                          onClick={() => handleDelete(user)}
+                          disabled={saving}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
                   </tr>
-                </thead>
-
-                <tbody>
-                  {filteredUsers.map((user) => (
-                    <tr key={user.id}>
-                      {/* User Name */}
-                      <td>
-                        <div className="usr-table-user">
-                          <div className="usr-avatar usr-avatar-small">
-                            {user.name?.trim().charAt(0).toUpperCase() || "?"}
-                          </div>
-
-                          <button
-                            className="usr-name-link"
-                            onClick={() => handleViewDetails(user)}
-                            disabled={saving}
-                          >
-                            {user.name}
-                          </button>
-                        </div>
-                      </td>
-
-                      {/* Email */}
-                      <td>{user.email}</td>
-
-                      {/* Role */}
-                      <td>
-                        <RoleBadge role={user.role} />
-                      </td>
-
-                      {/* Status */}
-                      <td>
-                        <StatusBadge active={user.is_active} />
-                      </td>
-
-                      {/* Actions */}
-                      <td>
-                        <div className="usr-table-actions">
-                          <button
-                            className="usr-btn usr-btn-secondary usr-btn-small"
-                            onClick={() => handleViewDetails(user)}
-                            disabled={saving}
-                          >
-                            View
-                          </button>
-
-                          <button
-                            className="usr-btn usr-btn-secondary usr-btn-small"
-                            onClick={() => handleEdit(user)}
-                            disabled={saving}
-                          >
-                            Edit
-                          </button>
-
-                          <button
-                            className="usr-btn usr-btn-danger usr-btn-small"
-                            onClick={() => handleDelete(user)}
-                            disabled={saving}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-
-                  {/* Empty Results */}
-                  {filteredUsers.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="usr-empty">
-                        No users found.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                ))}
+              </tbody>
+            </DataTable>
+          </section>
         </>
       )}
+
+      {/* Shared confirmation dialog */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete User"
+        message={
+          deleteTarget
+            ? `Are you sure you want to delete ${deleteTarget.name} (${deleteTarget.email})?`
+            : ""
+        }
+        confirmLabel="Delete User"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

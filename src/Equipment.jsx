@@ -1,8 +1,40 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { formatDate, formatDateTime } from "./utils/dates.mjs";
+
 import { api } from "./api";
-import "./Equipment.css";
+
+import ConfirmDialog from "./components/ConfirmDialog";
+import DataTable from "./components/DataTable";
+import {
+  Message,
+  LoadingState,
+  EmptyState,
+} from "./components/Feedback";
+import FormField from "./components/FormField";
+import PageHeader from "./components/PageHeader";
+import StatusBadge from "./components/StatusBadge";
+
+import { formatDisplay } from "./utils/formatDisplay.mjs";
+import {
+  formatDate,
+  formatDateTime,
+} from "./utils/dates.mjs";
+
+const STATUSES = [
+  "available",
+  "checked_out",
+  "maintenance",
+  "retired",
+];
+
+const CONDITIONS = [
+  "excellent",
+  "good",
+  "fair",
+  "poor",
+  "damaged",
+];
 
 const EMPTY_FORM = {
   name: "",
@@ -13,238 +45,244 @@ const EMPTY_FORM = {
   equipment_condition: "good",
 };
 
-const STATUSES = {
-  available: "Available",
-  checked_out: "Checked Out",
-  maintenance: "Maintenance",
-  retired: "Retired",
-};
+// Shared Add/Edit Equipment form
+function EquipmentForm({
+  initialData,
+  equipment,
+  onSave,
+  onCancel,
+  saving,
+}) {
+  const isEditing = Boolean(initialData?.id);
 
-const CONDITIONS = {
-  excellent: "Excellent",
-  good: "Good",
-  fair: "Fair",
-  poor: "Poor",
-  damaged: "Damaged",
-};
-
-// Equipment status badge
-function StatusBadge({ status }) {
-  return (
-    <span className={`eq-badge eq-badge-${status}`}>
-      {STATUSES[status] || status}
-    </span>
-  );
-}
-
-// Shared Add/Edit form
-function EquipmentForm({ initialData, equipment, onSave, onCancel, saving }) {
   const [formData, setFormData] = useState({
     ...EMPTY_FORM,
     ...initialData,
+    name: initialData?.name ?? "",
+    asset_tag: initialData?.asset_tag ?? "",
+    description: initialData?.description ?? "",
+    location: initialData?.location ?? "",
+    status: initialData?.status ?? "available",
+    equipment_condition:
+      initialData?.equipment_condition ?? "good",
   });
 
   const [errors, setErrors] = useState({});
 
-  const isEditing = Boolean(initialData?.id);
+  function handleChange(event) {
+    const { name, value } = event.target;
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
+    setFormData((previous) => ({
+      ...previous,
       [name]: value,
     }));
 
-    setErrors((prev) => ({
-      ...prev,
+    setErrors((previous) => ({
+      ...previous,
       [name]: "",
     }));
-  };
+  }
 
-  const validate = () => {
-    const newErrors = {};
+  // Inline validation
+  function validate() {
+    const nextErrors = {};
 
     if (!formData.name.trim()) {
-      newErrors.name = "Equipment name is required.";
-    } else if (formData.name.length > 150) {
-      newErrors.name = "Name cannot exceed 150 characters.";
+      nextErrors.name = "Equipment name is required.";
+    } else if (formData.name.trim().length > 150) {
+      nextErrors.name =
+        "Equipment name cannot exceed 150 characters.";
     }
 
     if (!formData.asset_tag.trim()) {
-      newErrors.asset_tag = "Asset tag is required.";
-    } else if (formData.asset_tag.length > 100) {
-      newErrors.asset_tag = "Asset tag cannot exceed 100 characters.";
+      nextErrors.asset_tag = "Asset tag is required.";
+    } else if (formData.asset_tag.trim().length > 100) {
+      nextErrors.asset_tag =
+        "Asset tag cannot exceed 100 characters.";
     } else if (
       equipment.some(
         (item) =>
-          item.id !== initialData?.id &&
+          String(item.id) !== String(initialData?.id) &&
           item.asset_tag?.trim().toLowerCase() ===
             formData.asset_tag.trim().toLowerCase(),
       )
     ) {
-      newErrors.asset_tag = "This asset tag already exists.";
+      nextErrors.asset_tag =
+        "This asset tag is already in use.";
     }
 
-    if ((formData.location || "").length > 255) {
-      newErrors.location = "Location cannot exceed 255 characters.";
+    if (formData.location.trim().length > 255) {
+      nextErrors.location =
+        "Location cannot exceed 255 characters.";
     }
 
-    if (!Object.hasOwn(STATUSES, formData.status)) {
-      newErrors.status = "Select a valid status.";
+    if (!STATUSES.includes(formData.status)) {
+      nextErrors.status = "Select a valid status.";
     }
 
-    if (!Object.hasOwn(CONDITIONS, formData.equipment_condition)) {
-      newErrors.equipment_condition = "Select a valid condition.";
+    if (!CONDITIONS.includes(formData.equipment_condition)) {
+      nextErrors.equipment_condition =
+        "Select a valid condition.";
     }
 
-    setErrors(newErrors);
+    setErrors(nextErrors);
 
-    return Object.keys(newErrors).length === 0;
-  };
+    return Object.keys(nextErrors).length === 0;
+  }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  function handleSubmit(event) {
+    event.preventDefault();
 
     if (saving || !validate()) return;
 
     onSave({
       name: formData.name.trim(),
       asset_tag: formData.asset_tag.trim(),
-      description: formData.description?.trim() || "",
-      location: formData.location?.trim() || "",
+      description: formData.description.trim(),
+      location: formData.location.trim(),
       status: formData.status,
       equipment_condition: formData.equipment_condition,
     });
-  };
+  }
+
+  // Shared input properties
+  function fieldProps(name) {
+    const id = `equipment-${name}`;
+
+    return {
+      id,
+      name,
+      className: "form-control",
+      value: formData[name],
+      onChange: handleChange,
+      disabled: saving,
+      "aria-invalid": Boolean(errors[name]),
+      "aria-describedby": errors[name]
+        ? `${id}-error`
+        : undefined,
+    };
+  }
 
   return (
-    <div className="eq-form-card">
-      <h2>{isEditing ? "Edit Equipment" : "Add Equipment"}</h2>
+    <section>
+      <h2>
+        {isEditing ? "Edit Equipment" : "Add Equipment"}
+      </h2>
 
-      <form onSubmit={handleSubmit} noValidate>
-        <div className="eq-form-grid">
-          {/* Equipment Name */}
-          <div className="eq-field">
-            <label htmlFor="eq-name">Equipment Name *</label>
+      <p className="page-description">
+        {isEditing
+          ? "Update the equipment information."
+          : "Add a new item to the equipment inventory."}
+      </p>
 
-            <input
-              id="eq-name"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              className={errors.name ? "eq-invalid" : ""}
-              required
-            />
+      <form
+        className="data-form dashboard-section"
+        onSubmit={handleSubmit}
+        noValidate
+      >
+        {/* Equipment Name */}
+        <FormField
+          label="Equipment Name"
+          id="equipment-name"
+          required
+          error={errors.name}
+        >
+          <input
+            {...fieldProps("name")}
+            type="text"
+            placeholder="Enter equipment name"
+            maxLength={150}
+            required
+          />
+        </FormField>
 
-            {errors.name && (
-              <span className="eq-field-error">{errors.name}</span>
-            )}
-          </div>
+        {/* Asset Tag */}
+        <FormField
+          label="Asset Tag"
+          id="equipment-asset_tag"
+          required
+          error={errors.asset_tag}
+        >
+          <input
+            {...fieldProps("asset_tag")}
+            type="text"
+            placeholder="Enter asset tag"
+            maxLength={100}
+            required
+          />
 
-          {/* Asset Tag */}
-          <div className="eq-field">
-            <label htmlFor="eq-asset-tag">Asset Tag *</label>
+          <p className="field-help">
+            Each equipment item must have a unique asset tag.
+          </p>
+        </FormField>
 
-            <input
-              id="eq-asset-tag"
-              name="asset_tag"
-              value={formData.asset_tag}
-              onChange={handleChange}
-              className={errors.asset_tag ? "eq-invalid" : ""}
-              required
-            />
+        {/* Location */}
+        <FormField
+          label="Location"
+          id="equipment-location"
+          error={errors.location}
+        >
+          <input
+            {...fieldProps("location")}
+            type="text"
+            placeholder="Enter equipment location"
+            maxLength={255}
+          />
+        </FormField>
 
-            {errors.asset_tag && (
-              <span className="eq-field-error">{errors.asset_tag}</span>
-            )}
-          </div>
+        {/* Status */}
+        <FormField
+          label="Status"
+          id="equipment-status"
+          required
+          error={errors.status}
+        >
+          <select {...fieldProps("status")} required>
+            {STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {formatDisplay(status)}
+              </option>
+            ))}
+          </select>
+        </FormField>
 
-          {/* Location */}
-          <div className="eq-field">
-            <label htmlFor="eq-location">Location</label>
+        {/* Equipment Condition */}
+        <FormField
+          label="Condition"
+          id="equipment-equipment_condition"
+          required
+          error={errors.equipment_condition}
+        >
+          <select
+            {...fieldProps("equipment_condition")}
+            required
+          >
+            {CONDITIONS.map((condition) => (
+              <option key={condition} value={condition}>
+                {formatDisplay(condition)}
+              </option>
+            ))}
+          </select>
+        </FormField>
 
-            <input
-              id="eq-location"
-              name="location"
-              value={formData.location || ""}
-              onChange={handleChange}
-              placeholder="Optional"
-              className={errors.location ? "eq-invalid" : ""}
-            />
-
-            {errors.location && (
-              <span className="eq-field-error">{errors.location}</span>
-            )}
-          </div>
-
-          {/* Status */}
-          <div className="eq-field">
-            <label htmlFor="eq-status">Status</label>
-
-            <select
-              id="eq-status"
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              className={errors.status ? "eq-invalid" : ""}
-            >
-              {Object.entries(STATUSES).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-
-            {errors.status && (
-              <span className="eq-field-error">{errors.status}</span>
-            )}
-          </div>
-
-          {/* Equipment Condition */}
-          <div className="eq-field">
-            <label htmlFor="eq-condition">Equipment Condition</label>
-
-            <select
-              id="eq-condition"
-              name="equipment_condition"
-              value={formData.equipment_condition}
-              onChange={handleChange}
-              className={errors.equipment_condition ? "eq-invalid" : ""}
-            >
-              {Object.entries(CONDITIONS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-
-            {errors.equipment_condition && (
-              <span className="eq-field-error">
-                {errors.equipment_condition}
-              </span>
-            )}
-          </div>
-
-          {/* Description */}
-          <div className="eq-field eq-full-width">
-            <label htmlFor="eq-description">Description</label>
-
-            <textarea
-              id="eq-description"
-              name="description"
-              value={formData.description || ""}
-              onChange={handleChange}
-              rows={4}
-            />
-          </div>
-        </div>
+        {/* Description */}
+        <FormField
+          label="Description"
+          id="equipment-description"
+          error={errors.description}
+        >
+          <textarea
+            {...fieldProps("description")}
+            placeholder="Enter equipment description"
+            rows={5}
+          />
+        </FormField>
 
         {/* Form Actions */}
-        <div className="eq-form-actions">
+        <div className="form-actions">
           <button
             type="submit"
-            className="eq-btn eq-btn-primary"
+            className="btn btn-primary"
             disabled={saving}
           >
             {saving
@@ -256,7 +294,7 @@ function EquipmentForm({ initialData, equipment, onSave, onCancel, saving }) {
 
           <button
             type="button"
-            className="eq-btn eq-btn-secondary"
+            className="btn btn-secondary"
             onClick={onCancel}
             disabled={saving}
           >
@@ -264,14 +302,13 @@ function EquipmentForm({ initialData, equipment, onSave, onCancel, saving }) {
           </button>
         </div>
       </form>
-    </div>
+    </section>
   );
 }
 
-// Equipment loan history
-// Only rendered for authorized staff members
+// Individual equipment loan history
 function EquipmentLoanHistory({ equipmentId }) {
-  const [history, setHistory] = useState([]);
+  const [loans, setLoans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -281,17 +318,19 @@ function EquipmentLoanHistory({ equipmentId }) {
     async function loadHistory() {
       setLoading(true);
       setError("");
-      setHistory([]);
+      setLoans([]);
 
       try {
-        const data = await api(`/equipment/${equipmentId}/history`);
+        const data = await api(
+          `/equipment/${equipmentId}/history`,
+        );
 
         if (!cancelled) {
-          setHistory(data);
+          setLoans(data);
         }
-      } catch (err) {
+      } catch (error) {
         if (!cancelled) {
-          setError(err.message);
+          setError(error.message);
         }
       } finally {
         if (!cancelled) {
@@ -307,69 +346,128 @@ function EquipmentLoanHistory({ equipmentId }) {
     };
   }, [equipmentId]);
 
+  const activeLoans = loans.filter(
+    (loan) => loan.return_date == null,
+  ).length;
+
+  const returnedLoans = loans.length - activeLoans;
+
   return (
-    <div className="eq-history-card">
+    <section className="dashboard-section">
       <h2>Loan History</h2>
 
-      <p>Checkout and return records for this equipment.</p>
+      <p className="page-description">
+        Checkout and return records for this equipment.
+      </p>
 
-      {loading && <p>Loading checkout history...</p>}
+      <div className="dashboard-section">
+        {loading ? (
+          <LoadingState>
+            Loading equipment loan history...
+          </LoadingState>
+        ) : error ? (
+          <Message type="error">{error}</Message>
+        ) : (
+          <>
+            {/* Loan Statistics */}
+            <div className="dashboard-stats">
+              <div className="dashboard-stat">
+                <span>Total Loans</span>
+                <strong>{loans.length}</strong>
+              </div>
 
-      {error && <div className="eq-alert eq-alert-error">{error}</div>}
+              <div className="dashboard-stat">
+                <span>Active Loans</span>
+                <strong>{activeLoans}</strong>
+              </div>
 
-      {!loading && !error && history.length === 0 && (
-        <div className="eq-empty">No checkout history found.</div>
-      )}
+              <div className="dashboard-stat">
+                <span>Returned</span>
+                <strong>{returnedLoans}</strong>
+              </div>
+            </div>
 
-      {!loading && !error && history.length > 0 && (
-        <div className="eq-table-wrapper">
-          <table className="eq-table">
-            <thead>
-              <tr>
-                <th>Borrower</th>
-                <th>Checkout Date</th>
-                <th>Due Date</th>
-                <th>Return Date</th>
-                <th>Return Condition</th>
-                <th>Status</th>
-              </tr>
-            </thead>
+            {/* Loan History Table */}
+            <div className="dashboard-section">
+              <DataTable
+                isEmpty={loans.length === 0}
+                emptyMessage="No loan history found for this equipment."
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">Borrower</th>
 
-            <tbody>
-              {history.map((loan) => (
-                <tr key={loan.id}>
-                  <td>{loan.borrower_name || "Unknown borrower"}</td>
+                    <th scope="col" className="cell-date">
+                      Checkout Date
+                    </th>
 
-                  <td>{formatDateTime(loan.checkout_date)}</td>
+                    <th scope="col" className="cell-date">
+                      Due Date
+                    </th>
 
-                  <td>{formatDate(loan.due_date)}</td>
+                    <th scope="col" className="cell-date">
+                      Return Date
+                    </th>
 
-                  <td>{formatDateTime(loan.return_date, "Not Returned")}</td>
+                    <th scope="col">Return Condition</th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
 
-                  <td>
-                    {CONDITIONS[loan.return_condition] ||
-                      loan.return_condition ||
-                      "N/A"}
-                  </td>
+                <tbody>
+                  {loans.map((loan) => {
+                    const returned =
+                      loan.return_date != null;
 
-                  <td>
-                    <span
-                      className={`eq-badge ${
-                        loan.return_date === null
-                          ? "eq-badge-active"
-                          : "eq-badge-returned"
-                      }`}
-                    >
-                      {loan.return_date === null ? "Active" : "Returned"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+                    return (
+                      <tr key={loan.id}>
+                        <td>
+                          {loan.borrower_name ||
+                            "Unknown borrower"}
+                        </td>
+
+                        <td className="cell-date">
+                          {formatDateTime(
+                            loan.checkout_date,
+                            formatDisplay(null),
+                          )}
+                        </td>
+
+                        <td className="cell-date">
+                          {formatDate(
+                            loan.due_date,
+                            formatDisplay(null),
+                          )}
+                        </td>
+
+                        <td className="cell-date">
+                          {formatDateTime(
+                            loan.return_date,
+                            "Not returned",
+                          )}
+                        </td>
+
+                        <td>
+                          {formatDisplay(loan.return_condition)}
+                        </td>
+
+                        <td>
+                          <StatusBadge
+                            status={
+                              returned ? "returned" : "active"
+                            }
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </DataTable>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -387,55 +485,78 @@ function EquipmentDetails({
   return (
     <>
       <button
-        className="eq-btn eq-btn-secondary eq-back"
+        type="button"
+        className="btn btn-secondary"
         onClick={onBack}
         disabled={saving}
       >
         ← Back to Equipment
       </button>
 
-      {/* Equipment Details */}
-      <div className="eq-detail-card">
-        <div className="eq-page-header">
-          <div>
-            <h2>{item.name}</h2>
+      <section className="dashboard-section">
+        <h2>Equipment Details</h2>
 
-            <p>Asset Tag: {item.asset_tag}</p>
-          </div>
+        <DataTable>
+          <tbody>
+            <tr>
+              <th scope="row">Equipment Name</th>
+              <td>{item.name}</td>
+            </tr>
 
-          <StatusBadge status={item.status} />
-        </div>
+            <tr>
+              <th scope="row">Asset Tag</th>
+              <td>{item.asset_tag}</td>
+            </tr>
 
-        <div className="eq-detail-grid">
-          <div>
-            <span className="eq-detail-label">Location</span>
+            <tr>
+              <th scope="row">Location</th>
 
-            <p>{item.location || "Not assigned"}</p>
-          </div>
+              <td
+                className={
+                  !item.location ? "cell-muted" : undefined
+                }
+              >
+                {item.location || formatDisplay(null)}
+              </td>
+            </tr>
 
-          <div>
-            <span className="eq-detail-label">Condition</span>
+            <tr>
+              <th scope="row">Status</th>
 
-            <p>
-              {CONDITIONS[item.equipment_condition] ||
-                item.equipment_condition ||
-                "N/A"}
-            </p>
-          </div>
+              <td>
+                <StatusBadge status={item.status} />
+              </td>
+            </tr>
 
-          <div className="eq-full-width">
-            <span className="eq-detail-label">Description</span>
+            <tr>
+              <th scope="row">Condition</th>
 
-            <p>{item.description || "No description provided."}</p>
-          </div>
-        </div>
+              <td>
+                {formatDisplay(item.equipment_condition)}
+              </td>
+            </tr>
+
+            <tr>
+              <th scope="row">Description</th>
+
+              <td
+                className={
+                  !item.description ? "cell-muted" : undefined
+                }
+              >
+                {item.description || formatDisplay(null)}
+              </td>
+            </tr>
+          </tbody>
+        </DataTable>
 
         {/* Staff and Department Lead Actions */}
         {(canManageEquipment || canDeleteEquipment) && (
-          <div className="eq-form-actions">
+          <div className="form-actions">
             {canManageEquipment && (
               <button
-                className="eq-btn eq-btn-primary"
+                type="button"
+                className="btn btn-primary"
                 onClick={() => onEdit(item)}
                 disabled={saving}
               >
@@ -445,7 +566,8 @@ function EquipmentDetails({
 
             {canDeleteEquipment && (
               <button
-                className="eq-btn eq-btn-danger"
+                type="button"
+                className="btn btn-danger"
                 onClick={() => onDelete(item)}
                 disabled={saving}
               >
@@ -454,11 +576,14 @@ function EquipmentDetails({
             )}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Loan History - Staff Only */}
+      {/* Loan history is not available to borrowers */}
       {canViewHistory && (
-        <EquipmentLoanHistory key={item.id} equipmentId={item.id} />
+        <EquipmentLoanHistory
+          key={item.id}
+          equipmentId={item.id}
+        />
       )}
     </>
   );
@@ -469,22 +594,26 @@ export default function Equipment() {
   const navigate = useNavigate();
   const { equipmentId } = useParams();
 
-  // Authentication and role
+  // Authentication
   const [role, setRole] = useState(null);
 
-  // Equipment inventory
+  // Equipment data
   const [equipment, setEquipment] = useState([]);
 
   // Search and filters
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [conditionFilter, setConditionFilter] = useState("all");
+  const [conditionFilter, setConditionFilter] =
+    useState("all");
 
   // Add/Edit form
   const [formMode, setFormMode] = useState(null);
   const [editingItem, setEditingItem] = useState(null);
 
-  // Loading and messages
+  // Confirmation dialog
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  // Loading and feedback
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -494,15 +623,22 @@ export default function Equipment() {
   const isBorrower = role === "borrower";
 
   const canViewEquipment =
-    role === "borrower" || role === "lab_staff" || role === "department_lead";
+    role === "borrower" ||
+    role === "lab_staff" ||
+    role === "department_lead";
 
-  const canManageEquipment = role === "lab_staff" || role === "department_lead";
+  const canManageEquipment =
+    role === "lab_staff" ||
+    role === "department_lead";
 
-  const canDeleteEquipment = role === "department_lead";
+  const canDeleteEquipment =
+    role === "department_lead";
 
-  const canViewHistory = role === "lab_staff" || role === "department_lead";
+  const canViewHistory =
+    role === "lab_staff" ||
+    role === "department_lead";
 
-  // Load session and equipment inventory
+  // Load authenticated session and equipment
   useEffect(() => {
     let cancelled = false;
 
@@ -511,28 +647,32 @@ export default function Equipment() {
       setError("");
 
       try {
-        // Get the authenticated user's role
         const session = await api("/session");
 
-        const userRole = session.role ?? session.user?.role;
+        const userRole =
+          session.role ?? session.user?.role;
 
-        if (!["borrower", "lab_staff", "department_lead"].includes(userRole)) {
-          throw new Error("You do not have permission to view equipment.");
+        if (
+          ![
+            "borrower",
+            "lab_staff",
+            "department_lead",
+          ].includes(userRole)
+        ) {
+          throw new Error(
+            "You do not have permission to view equipment.",
+          );
         }
 
-        if (cancelled) return;
-
-        setRole(userRole);
-
-        // Load equipment
         const data = await api("/equipment");
 
         if (!cancelled) {
+          setRole(userRole);
           setEquipment(data);
         }
-      } catch (err) {
+      } catch (error) {
         if (!cancelled) {
-          setError(err.message);
+          setError(error.message);
         }
       } finally {
         if (!cancelled) {
@@ -548,18 +688,36 @@ export default function Equipment() {
     };
   }, []);
 
-  // Reset the Add/Edit form when changing detail routes
+  // Reset form when changing routes
   useEffect(() => {
     setFormMode(null);
     setEditingItem(null);
+    setDeleteTarget(null);
   }, [equipmentId]);
 
-  // Find selected equipment
+  // Selected equipment
   const selectedEquipment = equipment.find(
     (item) => String(item.id) === equipmentId,
   );
 
-  // Search, status and condition filtering
+  // Equipment statistics
+  const availableEquipment = equipment.filter(
+    (item) => item.status === "available",
+  ).length;
+
+  const checkedOutEquipment = equipment.filter(
+    (item) => item.status === "checked_out",
+  ).length;
+
+  const maintenanceEquipment = equipment.filter(
+    (item) => item.status === "maintenance",
+  ).length;
+
+  const retiredEquipment = equipment.filter(
+    (item) => item.status === "retired",
+  ).length;
+
+  // Search and filter equipment
   const filteredEquipment = equipment.filter((item) => {
     const query = search.trim().toLowerCase();
 
@@ -569,49 +727,58 @@ export default function Equipment() {
       item.description,
       item.location,
     ].some((value) =>
-      String(value || "")
+      String(value ?? "")
         .toLowerCase()
         .includes(query),
     );
 
     const matchesStatus =
-      statusFilter === "all" || item.status === statusFilter;
+      statusFilter === "all" ||
+      item.status === statusFilter;
 
     const matchesCondition =
-      conditionFilter === "all" || item.equipment_condition === conditionFilter;
+      conditionFilter === "all" ||
+      item.equipment_condition === conditionFilter;
 
-    return matchesSearch && matchesStatus && matchesCondition;
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesCondition
+    );
   });
 
+  function clearFeedback() {
+    setError("");
+    setMessage("");
+  }
+
   // Open Add Equipment form
-  const handleAdd = () => {
+  function handleAdd() {
     if (!canManageEquipment || saving) return;
 
+    clearFeedback();
     setEditingItem(null);
     setFormMode("add");
-    setError("");
-    setMessage("");
-  };
+  }
 
   // Open Edit Equipment form
-  const handleEdit = (item) => {
+  function handleEdit(item) {
     if (!canManageEquipment || saving) return;
 
+    clearFeedback();
     setEditingItem(item);
     setFormMode("edit");
-    setError("");
-    setMessage("");
-  };
+  }
 
-  // Close Add/Edit form
-  const handleCancel = () => {
+  // Close form
+  function handleCancel() {
     setFormMode(null);
     setEditingItem(null);
     setError("");
-  };
+  }
 
-  // Shared Add/Edit save handler
-  const handleSave = async (formData) => {
+  // Shared Add/Edit handler
+  async function handleSave(formData) {
     if (!canManageEquipment || saving) return;
 
     if (formMode !== "add" && formMode !== "edit") {
@@ -623,8 +790,7 @@ export default function Equipment() {
     }
 
     setSaving(true);
-    setError("");
-    setMessage("");
+    clearFeedback();
 
     let mutationSucceeded = false;
 
@@ -650,42 +816,48 @@ export default function Equipment() {
       setFormMode(null);
       setEditingItem(null);
 
-      // Reload equipment inventory
+      // Refresh equipment inventory
       const data = await api("/equipment");
 
       setEquipment(data);
-    } catch (err) {
+    } catch (error) {
       setError(
         mutationSucceeded
-          ? "Equipment was saved, but the list could not be refreshed. Please reload the page."
-          : err.message,
+          ? "Equipment was saved, but the inventory could not be refreshed. Please reload the page."
+          : error.message,
       );
     } finally {
       setSaving(false);
     }
-  };
+  }
 
-  // Delete equipment
-  const handleDelete = async (item) => {
+  // Open shared confirmation dialog
+  function handleDelete(item) {
     if (!canDeleteEquipment || saving) return;
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete "${item.name}" (${item.asset_tag})?`,
-    );
+    clearFeedback();
+    setDeleteTarget(item);
+  }
 
-    if (!confirmed) return;
+  // Perform deletion after confirmation
+  async function handleConfirmDelete() {
+    if (!canDeleteEquipment || !deleteTarget || saving) {
+      return;
+    }
 
+    const target = deleteTarget;
+
+    setDeleteTarget(null);
     setSaving(true);
-    setError("");
-    setMessage("");
+    clearFeedback();
 
     try {
-      await api(`/equipment/${item.id}`, {
+      await api(`/equipment/${target.id}`, {
         method: "DELETE",
       });
 
-      setEquipment((prev) =>
-        prev.filter((equipmentItem) => equipmentItem.id !== item.id),
+      setEquipment((previous) =>
+        previous.filter((item) => item.id !== target.id),
       );
 
       setMessage("Equipment deleted successfully!");
@@ -693,104 +865,103 @@ export default function Equipment() {
       if (equipmentId) {
         navigate("/equipment");
       }
-    } catch (err) {
-      setError(err.message);
+    } catch (error) {
+      setError(error.message);
     } finally {
       setSaving(false);
     }
-  };
+  }
 
   // Open individual equipment details
-  const handleViewDetails = (item) => {
+  function handleViewDetails(item) {
     if (saving) return;
 
-    setError("");
-    setMessage("");
-
+    clearFeedback();
     navigate(`/equipment/${item.id}`);
-  };
+  }
 
-  // Return to equipment inventory
-  const handleBack = () => {
-    setError("");
-    setMessage("");
-
+  // Return to inventory
+  function handleBack() {
+    clearFeedback();
     navigate("/equipment");
-  };
+  }
 
-  // Reset all search filters
-  const handleClearFilters = () => {
+  // Reset search and filters
+  function handleClearFilters() {
     setSearch("");
     setStatusFilter("all");
     setConditionFilter("all");
-  };
+  }
 
-  // Loading page
+  // Loading state
   if (loading) {
     return (
-      <div className="eq-page">
-        <p>Loading equipment...</p>
+      <div className="page-container">
+        <PageHeader title="Equipment" />
+
+        <LoadingState>
+          Loading equipment...
+        </LoadingState>
       </div>
     );
   }
 
-  // Unauthorized user
+  // Unauthorized
   if (!canViewEquipment) {
     return (
-      <div className="eq-page">
-        <h1>Equipment</h1>
+      <div className="page-container">
+        <PageHeader title="Equipment" />
 
-        <div className="eq-alert eq-alert-error">
-          {error || "You do not have permission to view equipment."}
-        </div>
+        <Message type="error">
+          {error ||
+            "You do not have permission to view equipment."}
+        </Message>
       </div>
     );
   }
 
   return (
-    <div className="eq-page">
-      {/* Page Header */}
-      <div className="eq-page-header">
-        <div>
-          <h1>{isBorrower ? "Equipment Inventory" : "Equipment Management"}</h1>
+    <div className="page-container">
+      {/* Shared Page Header */}
+      <PageHeader
+        title={
+          isBorrower
+            ? "Equipment Inventory"
+            : "Equipment Management"
+        }
+        description={
+          isBorrower
+            ? "Browse equipment, availability, and condition."
+            : "Manage equipment inventory, availability, and loan history."
+        }
+      >
+        {canManageEquipment &&
+          !equipmentId &&
+          !formMode && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleAdd}
+              disabled={saving}
+            >
+              + Add Equipment
+            </button>
+          )}
+      </PageHeader>
 
-          <p>
-            {isBorrower
-              ? "Browse equipment and check its availability."
-              : "Manage equipment inventory and checkout history."}
-          </p>
-        </div>
-
-        {/* Add Equipment - Staff Only */}
-        {canManageEquipment && !equipmentId && !formMode && (
-          <button
-            className="eq-btn eq-btn-primary"
-            onClick={handleAdd}
-            disabled={saving}
-          >
-            + Add Equipment
-          </button>
-        )}
-      </div>
-
-      {/* Error Message */}
+      {/* Shared Feedback Messages */}
       {error && (
-        <div className="eq-alert eq-alert-error" role="alert">
-          {error}
-        </div>
+        <Message type="error">{error}</Message>
       )}
 
-      {/* Success Message */}
       {message && (
-        <div className="eq-alert eq-alert-success" role="status">
-          {message}
-        </div>
+        <Message type="success">{message}</Message>
       )}
 
       {formMode && canManageEquipment ? (
         // Add/Edit Equipment Form
         <EquipmentForm
-          key={editingItem?.id || "new"}
+          key={editingItem?.id ?? "new"}
           initialData={editingItem}
           equipment={equipment}
           onSave={handleSave}
@@ -812,96 +983,164 @@ export default function Equipment() {
             canViewHistory={canViewHistory}
           />
         ) : (
-          <div className="eq-empty">
-            <p>Equipment not found or could not be loaded.</p>
+          <>
+            <EmptyState>
+              Equipment not found.
+            </EmptyState>
 
-            <button className="eq-btn eq-btn-secondary" onClick={handleBack}>
-              Back to Equipment
-            </button>
-          </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleBack}
+              >
+                Back to Equipment
+              </button>
+            </div>
+          </>
         )
       ) : (
-        // Equipment Inventory
-        <div className="eq-list-card">
-          {/* Search and Filters */}
-          <div className="eq-toolbar">
-            {/* Search */}
-            <div className="eq-search">
-              <label htmlFor="eq-search">Search Equipment</label>
-
-              <input
-                id="eq-search"
-                type="search"
-                placeholder="Search name, asset tag, location..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+        <>
+          {/* Equipment Statistics */}
+          <div className="dashboard-stats">
+            <div className="dashboard-stat">
+              <span>Total Equipment</span>
+              <strong>{equipment.length}</strong>
             </div>
 
-            {/* Status Filter */}
-            <div className="eq-filter">
-              <label htmlFor="eq-filter">Status</label>
-
-              <select
-                id="eq-filter"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="all">All Statuses</option>
-
-                {Object.entries(STATUSES).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+            <div className="dashboard-stat">
+              <span>Available</span>
+              <strong>{availableEquipment}</strong>
             </div>
 
-            {/* Condition Filter */}
-            <div className="eq-filter">
-              <label htmlFor="eq-condition-filter">Condition</label>
-
-              <select
-                id="eq-condition-filter"
-                value={conditionFilter}
-                onChange={(e) => setConditionFilter(e.target.value)}
-              >
-                <option value="all">All Conditions</option>
-
-                {Object.entries(CONDITIONS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+            <div className="dashboard-stat">
+              <span>Checked Out</span>
+              <strong>{checkedOutEquipment}</strong>
             </div>
 
-            {/* Clear Filters */}
-            <button
-              className="eq-btn eq-btn-secondary"
-              onClick={handleClearFilters}
-            >
-              Clear Filters
-            </button>
+            <div className="dashboard-stat">
+              <span>Maintenance</span>
+              <strong>{maintenanceEquipment}</strong>
+            </div>
+
+            <div className="dashboard-stat">
+              <span>Retired</span>
+              <strong>{retiredEquipment}</strong>
+            </div>
           </div>
 
-          {/* Results Count */}
-          <p className="eq-results">
-            Showing {filteredEquipment.length} of {equipment.length} equipment
-            items
-          </p>
+          <section className="dashboard-section">
+            <h2>Equipment</h2>
 
-          {/* Equipment Table */}
-          <div className="eq-table-wrapper">
-            <table className="eq-table">
+            {/* Search and Filters */}
+            <div className="loan-filters">
+              {/* Search */}
+              <FormField
+                label="Search Equipment"
+                id="equipment-search"
+              >
+                <input
+                  id="equipment-search"
+                  type="search"
+                  className="form-control"
+                  placeholder="Search equipment..."
+                  value={search}
+                  onChange={(event) =>
+                    setSearch(event.target.value)
+                  }
+                />
+              </FormField>
+
+              {/* Status Filter */}
+              <FormField
+                label="Status"
+                id="equipment-status-filter"
+              >
+                <select
+                  id="equipment-status-filter"
+                  className="form-control"
+                  value={statusFilter}
+                  onChange={(event) =>
+                    setStatusFilter(event.target.value)
+                  }
+                >
+                  <option value="all">
+                    All Statuses
+                  </option>
+
+                  {STATUSES.map((status) => (
+                    <option key={status} value={status}>
+                      {formatDisplay(status)}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+
+              {/* Condition Filter */}
+              <FormField
+                label="Condition"
+                id="equipment-condition-filter"
+              >
+                <select
+                  id="equipment-condition-filter"
+                  className="form-control"
+                  value={conditionFilter}
+                  onChange={(event) =>
+                    setConditionFilter(event.target.value)
+                  }
+                >
+                  <option value="all">
+                    All Conditions
+                  </option>
+
+                  {CONDITIONS.map((condition) => (
+                    <option
+                      key={condition}
+                      value={condition}
+                    >
+                      {formatDisplay(condition)}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+
+              {/* Clear Filters */}
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={handleClearFilters}
+                >
+                  Clear Filters
+                </button>
+              </div>
+            </div>
+
+            {/* Results Count */}
+            <p className="cell-muted">
+              Showing {filteredEquipment.length} of{" "}
+              {equipment.length} equipment items
+            </p>
+
+            {/* Equipment Inventory Table */}
+            <DataTable
+              isEmpty={filteredEquipment.length === 0}
+              emptyMessage="No equipment found."
+            >
               <thead>
                 <tr>
-                  <th>Equipment Name</th>
-                  <th>Asset Tag</th>
-                  <th>Location</th>
-                  <th>Status</th>
-                  <th>Condition</th>
-                  <th>Actions</th>
+                  <th scope="col">Equipment Name</th>
+                  <th scope="col">Asset Tag</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Condition</th>
+
+                  <th
+                    scope="col"
+                    className="cell-actions"
+                  >
+                    Actions
+                  </th>
                 </tr>
               </thead>
 
@@ -909,21 +1148,21 @@ export default function Equipment() {
                 {filteredEquipment.map((item) => (
                   <tr key={item.id}>
                     {/* Equipment Name */}
-                    <td>
-                      <button
-                        className="eq-name-link"
-                        onClick={() => handleViewDetails(item)}
-                        disabled={saving}
-                      >
-                        {item.name}
-                      </button>
-                    </td>
+                    <td>{item.name}</td>
 
                     {/* Asset Tag */}
                     <td>{item.asset_tag}</td>
 
                     {/* Location */}
-                    <td>{item.location || "Not assigned"}</td>
+                    <td
+                      className={
+                        !item.location
+                          ? "cell-muted"
+                          : undefined
+                      }
+                    >
+                      {item.location || formatDisplay(null)}
+                    </td>
 
                     {/* Status */}
                     <td>
@@ -932,27 +1171,29 @@ export default function Equipment() {
 
                     {/* Condition */}
                     <td>
-                      {CONDITIONS[item.equipment_condition] ||
-                        item.equipment_condition ||
-                        "N/A"}
+                      {formatDisplay(
+                        item.equipment_condition,
+                      )}
                     </td>
 
                     {/* Actions */}
-                    <td>
-                      <div className="eq-table-actions">
-                        {/* View - All Roles */}
+                    <td className="cell-actions">
+                      <div className="row-actions">
                         <button
-                          className="eq-btn eq-btn-secondary eq-btn-small"
-                          onClick={() => handleViewDetails(item)}
+                          type="button"
+                          className="btn btn-secondary"
+                          onClick={() =>
+                            handleViewDetails(item)
+                          }
                           disabled={saving}
                         >
                           View
                         </button>
 
-                        {/* Edit - Staff Only */}
                         {canManageEquipment && (
                           <button
-                            className="eq-btn eq-btn-secondary eq-btn-small"
+                            type="button"
+                            className="btn btn-secondary"
                             onClick={() => handleEdit(item)}
                             disabled={saving}
                           >
@@ -960,11 +1201,13 @@ export default function Equipment() {
                           </button>
                         )}
 
-                        {/* Delete - Department Lead Only */}
                         {canDeleteEquipment && (
                           <button
-                            className="eq-btn eq-btn-danger eq-btn-small"
-                            onClick={() => handleDelete(item)}
+                            type="button"
+                            className="btn btn-danger"
+                            onClick={() =>
+                              handleDelete(item)
+                            }
                             disabled={saving}
                           >
                             Delete
@@ -974,20 +1217,25 @@ export default function Equipment() {
                     </td>
                   </tr>
                 ))}
-
-                {/* Empty Results */}
-                {filteredEquipment.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="eq-empty">
-                      No equipment found.
-                    </td>
-                  </tr>
-                )}
               </tbody>
-            </table>
-          </div>
-        </div>
+            </DataTable>
+          </section>
+        </>
       )}
+
+      {/* Shared Confirmation Dialog */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Equipment"
+        message={
+          deleteTarget
+            ? `Are you sure you want to delete ${deleteTarget.name} (${deleteTarget.asset_tag})?`
+            : ""
+        }
+        confirmLabel="Delete Equipment"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }
