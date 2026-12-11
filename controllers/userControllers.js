@@ -1,5 +1,18 @@
 const pool = require("../db");
 const bcrypt = require("bcrypt");
+const { ROLES } = require("../middleware/auth");
+
+async function missingOrForbiddenUser(res, id) {
+  const [rows] = await pool.execute("SELECT role FROM users WHERE id = ?", [
+    id,
+  ]);
+  if (rows.length === 0) {
+    return res.status(404).json({ error: "User not found" });
+  }
+  return res
+    .status(403)
+    .json({ error: "Only department leads can manage staff accounts" });
+}
 
 // Retrieve all users from the database.
 async function getUsers(req, res) {
@@ -35,6 +48,15 @@ async function createUser(req, res) {
       return res.status(400).json({
         error: "All fields are required",
       });
+    }
+
+    if (!Object.values(ROLES).includes(role)) {
+      return res.status(400).json({ error: "Invalid user data" });
+    }
+    if (req.user.role !== ROLES.DEPARTMENT_LEAD && role !== ROLES.BORROWER) {
+      return res
+        .status(403)
+        .json({ error: "Only department leads can manage staff accounts" });
     }
 
     // Hash the password before storing it.
@@ -90,17 +112,26 @@ async function updateUser(req, res) {
       });
     }
 
+    if (req.user.role !== ROLES.DEPARTMENT_LEAD && role !== ROLES.BORROWER) {
+      return res
+        .status(403)
+        .json({ error: "Only department leads can manage staff accounts" });
+    }
+
     const [result] = await pool.execute(
       `UPDATE users
        SET name = ?,
            email = ?,
            role = ?,
            is_active = ?
-       WHERE id = ?`,
+       WHERE id = ?${req.user.role === ROLES.LAB_STAFF ? " AND role = 'borrower'" : ""}`,
       [name.trim(), email.trim(), role, Number(is_active), id],
     );
 
     if (result.affectedRows === 0) {
+      if (req.user.role === ROLES.LAB_STAFF) {
+        return await missingOrForbiddenUser(res, id);
+      }
       return res.status(404).json({
         error: "User not found",
       });
@@ -129,9 +160,15 @@ async function deleteUser(req, res) {
   try {
     const { id } = req.params;
 
-    const [result] = await pool.execute("DELETE FROM users WHERE id = ?", [id]);
+    const [result] = await pool.execute(
+      `DELETE FROM users WHERE id = ?${req.user.role === ROLES.LAB_STAFF ? " AND role = 'borrower'" : ""}`,
+      [id],
+    );
 
     if (result.affectedRows === 0) {
+      if (req.user.role === ROLES.LAB_STAFF) {
+        return await missingOrForbiddenUser(res, id);
+      }
       return res.status(404).json({
         error: "User not found",
       });

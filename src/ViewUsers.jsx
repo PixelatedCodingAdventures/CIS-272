@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 
 import { api } from "./api";
+import { useUser } from "./context/UserContext";
 
 const ViewUsers = () => {
+  const { user: currentUser } = useUser();
   const [users, setUsers] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editData, setEditData] = useState({});
@@ -157,8 +159,12 @@ const ViewUsers = () => {
                     onChange={handleChange}
                   >
                     <option value="borrower">Borrower</option>
-                    <option value="lab_staff">Lab Staff</option>
-                    <option value="department_lead">Department Lead</option>
+                    {currentUser?.role === "department_lead" && (
+                      <>
+                        <option value="lab_staff">Lab Staff</option>
+                        <option value="department_lead">Department Lead</option>
+                      </>
+                    )}
                   </select>
                 ) : (
                   user.role
@@ -194,7 +200,8 @@ const ViewUsers = () => {
                       Cancel
                     </button>
                   </>
-                ) : (
+                ) : currentUser?.role === "department_lead" ||
+                  user.role === "borrower" ? (
                   <>
                     <button onClick={() => handleEdit(user)} disabled={saving}>
                       Edit
@@ -212,6 +219,8 @@ const ViewUsers = () => {
                       Delete
                     </button>
                   </>
+                ) : (
+                  "Department lead only"
                 )}
               </td>
             </tr>

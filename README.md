@@ -64,6 +64,10 @@ Stores application users and their assigned roles.
 - `is_active` - Indicates whether the account is active.
 - Timestamps track record creation and updates.
 
+Lab staff can manage borrower accounts. Only department leads can create,
+edit, or delete staff accounts or assign staff roles. Account status and role
+are checked on each authenticated API request.
+
 ## Equipment Table
 
 Stores equipment inventory and availability information.

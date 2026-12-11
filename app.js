@@ -181,9 +181,13 @@ app.get("/session", async (req, res) => {
     );
 
     if (rows.length === 0) {
-      return res.json({
-        loggedIn: false,
-        user: null,
+      return req.session.destroy((error) => {
+        if (error) {
+          console.error("Failed to revoke session:", error);
+          return res.status(500).json({ error: "Failed to revoke session" });
+        }
+        res.clearCookie("equipment.sid", { path: "/" });
+        return res.json({ loggedIn: false, user: null });
       });
     }
 

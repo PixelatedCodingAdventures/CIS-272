@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 
 import { api } from "./api";
+import { useUser } from "./context/UserContext";
 
 const Users = () => {
+  const { user } = useUser();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -83,8 +85,12 @@ const Users = () => {
           <label>Role:</label>
           <select name="role" value={formData.role} onChange={handleChange}>
             <option value="borrower">Borrower</option>
-            <option value="lab_staff">Lab Staff</option>
-            <option value="department_lead">Department Lead</option>
+            {user?.role === "department_lead" && (
+              <>
+                <option value="lab_staff">Lab Staff</option>
+                <option value="department_lead">Department Lead</option>
+              </>
+            )}
           </select>
         </div>
 
