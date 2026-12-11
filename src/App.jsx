@@ -3,23 +3,21 @@ import { BrowserRouter, Routes, Route, Link, Navigate } from "react-router-dom";
 import { useUser } from "./context/UserContext";
 
 import Home from "./Home";
-import About from "./About";
 import MyLoans from "./MyLoans";
 import AddUser from "./AddUser";
 import ViewUsers from "./ViewUsers";
-import AddEquipment from "./AddEquipment";
+
 import ViewEquipment from "./ViewEquipment";
 import Login from "./Login";
 import Logout from "./Logout";
-
-import EquipmentHistory from "./EquipmentHistory";
+import Equipment from "./Equipment";
 import UserHistory from "./UserHistory";
 import ActiveUserLoans from "./ActiveUserLoans";
 
+import Users from "./Users";
+
 // Sprint 3 equipment checkout, check-in, and overdue features.
 import Checkout from "./Checkout";
-import CheckInEquipment from "./CheckInEquipment";
-import OverdueEquipment from "./OverdueEquipment";
 import Loans from "./Loans";
 
 import "./App.css";
@@ -84,26 +82,18 @@ export default function App() {
     <BrowserRouter>
       {/* Navigation Bar */}
       <nav>
-        <Link to="/">Home</Link> - <Link to="/about">About</Link> -{" "}
+        <Link to="/">Home</Link> {" - "}
         {/* Staff navigation */}
         {!loading && ["lab_staff", "department_lead"].includes(user?.role) && (
           <>
-            <Link to="/add-user">Add User</Link> -{" "}
-            <Link to="/view-users">View Users</Link> -{" "}
-            <Link to="/user-history">User History</Link> -{" "}
-            <Link to="/active-user-loans">Active User Loans</Link> -{" "}
-            <Link to="/add-equipment">Add Equipment</Link> -{" "}
-            <Link to="/loans">Loans</Link> -{" "}
+            <Link to="/users">Users</Link> - <Link to="/loans">Loans</Link> -{" "}
             <Link to="/checkout-equipment">Equipment Checkout</Link> -{" "}
-            <Link to="/check-in-equipment">Check In Equipment</Link> -{" "}
-            <Link to="/overdue-equipment">Overdue Equipment</Link> -{" "}
-            <Link to="/equipment-history">Equipment History</Link> -{" "}
           </>
         )}
         {/* Authenticated user navigation */}
         {!loading && user && (
           <>
-            <Link to="/view-equipment">View Equipment</Link> -{" "}
+            <Link to="/equipment">Equipment</Link> -{" "}
           </>
         )}
         {!loading &&
@@ -125,7 +115,7 @@ export default function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
+
         <Route path="/login" element={<Login />} />
 
         {/* Authenticated user routes */}
@@ -137,6 +127,35 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/equipment"
+          element={
+            <ProtectedRoute>
+              <Equipment />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute>
+              <Users />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/users/:userId"
+          element={
+            <ProtectedRoute>
+              <Users />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="/equipment/:equipmentId" element={<Equipment />} />
 
         <Route
           path="/logout"
@@ -182,25 +201,6 @@ export default function App() {
           }
         />
 
-        <Route
-          path="/add-equipment"
-          element={
-            <StaffRoute>
-              <AddEquipment />
-            </StaffRoute>
-          }
-        />
-
-        {/* Staff-only equipment history */}
-        <Route
-          path="/equipment-history"
-          element={
-            <StaffRoute>
-              <EquipmentHistory />
-            </StaffRoute>
-          }
-        />
-
         {/* Equipment checkout */}
         <Route
           path="/loans"
@@ -220,25 +220,7 @@ export default function App() {
           }
         />
 
-        {/* Equipment check-in */}
-        <Route
-          path="/check-in-equipment"
-          element={
-            <StaffRoute>
-              <CheckInEquipment />
-            </StaffRoute>
-          }
-        />
-
         {/* Overdue equipment */}
-        <Route
-          path="/overdue-equipment"
-          element={
-            <StaffRoute>
-              <OverdueEquipment />
-            </StaffRoute>
-          }
-        />
 
         {/* Borrower-only routes */}
         <Route

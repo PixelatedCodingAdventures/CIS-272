@@ -1,0 +1,521 @@
+/* Equipment Management Page */
+
+.eq-page {
+  max-width: var(--container-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--spacing-lg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+}
+
+.eq-page h1 {
+  font-size: var(--font-size-heading);
+  margin-bottom: var(--spacing-xs);
+}
+
+.eq-page h2 {
+  font-size: var(--font-size-subheading);
+  margin-bottom: var(--spacing-md);
+}
+
+.eq-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+
+.eq-page-header p {
+  color: var(--color-muted);
+  margin-bottom: 0;
+}
+
+/* Cards */
+
+.eq-list-card,
+.eq-form-card,
+.eq-detail-card,
+.eq-history-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  padding: var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+}
+
+/* Buttons */
+
+.eq-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius);
+  font-family: var(--font-family);
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+.eq-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Primary buttons */
+
+.eq-btn-primary {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  border-color: var(--color-primary);
+}
+
+.eq-btn-primary:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+/* Secondary buttons */
+
+.eq-btn-secondary {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+
+.eq-btn-secondary:hover:not(:disabled) {
+  background-color: var(--color-border);
+}
+
+/* Delete buttons */
+
+.eq-btn-danger {
+  background-color: rgba(248, 113, 113, 0.08);
+  color: var(--color-error);
+  border-color: rgba(248, 113, 113, 0.25);
+}
+
+.eq-btn-danger:hover:not(:disabled) {
+  background-color: rgba(248, 113, 113, 0.16);
+  border-color: var(--color-error);
+}
+
+.eq-btn-small {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.eq-back {
+  margin-bottom: var(--spacing-md);
+}
+
+/* Search and status filtering */
+
+.eq-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+  margin-bottom: var(--spacing-md);
+}
+
+.eq-search {
+  flex: 1;
+  min-width: 220px;
+}
+
+.eq-filter {
+  min-width: 180px;
+}
+
+.eq-toolbar label,
+.eq-field label {
+  display: block;
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  margin-bottom: var(--spacing-sm);
+}
+
+/* Form inputs */
+
+.eq-page input,
+.eq-page select,
+.eq-page textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background-color: var(--color-background);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  font-family: var(--font-family);
+  font-size: var(--font-size-small);
+  transition: border-color 0.15s;
+}
+
+.eq-page input::placeholder,
+.eq-page textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+.eq-page input:focus,
+.eq-page select:focus,
+.eq-page textarea:focus {
+  border-color: var(--color-active);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(111, 191, 142, 0.12);
+}
+
+.eq-page select {
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.eq-page select option {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.eq-page textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+.eq-results {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  margin-bottom: var(--spacing-md);
+}
+
+/* Equipment and loan history tables */
+
+.eq-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+
+.eq-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--font-size-small);
+}
+
+.eq-table th {
+  padding: 13px 16px;
+  background-color: var(--color-background);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.eq-table td {
+  padding: 14px 16px;
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.eq-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.eq-table tbody tr {
+  background-color: var(--color-surface);
+  transition: background-color 0.15s;
+}
+
+.eq-table tbody tr:hover {
+  background-color: #202327;
+}
+
+.eq-table-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+/* Clickable equipment names */
+
+.eq-name-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-link);
+  font-family: var(--font-family);
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.eq-name-link:hover {
+  text-decoration: underline;
+}
+
+.eq-name-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Shared status badges */
+
+.eq-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-background);
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Status indicator dot */
+
+.eq-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+/* Available and Returned */
+
+.eq-badge-available,
+.eq-badge-returned {
+  background-color: rgba(111, 191, 142, 0.1);
+  color: var(--color-success);
+  border-color: rgba(111, 191, 142, 0.25);
+}
+
+/* Checked Out */
+
+.eq-badge-checked_out {
+  background-color: rgba(122, 167, 240, 0.1);
+  color: var(--color-link);
+  border-color: rgba(122, 167, 240, 0.25);
+}
+
+/* Maintenance and Active Loans */
+
+.eq-badge-maintenance,
+.eq-badge-active {
+  background-color: rgba(251, 191, 36, 0.1);
+  color: var(--color-warning);
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+/* Retired */
+
+.eq-badge-retired {
+  background-color: rgba(168, 176, 184, 0.08);
+  color: var(--color-muted);
+  border-color: var(--color-border);
+}
+
+/* Shared Add/Edit form */
+
+.eq-form-card {
+  max-width: 850px;
+}
+
+.eq-form-grid,
+.eq-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.eq-field {
+  min-width: 0;
+}
+
+.eq-full-width {
+  grid-column: 1 / -1;
+}
+
+.eq-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--color-border);
+}
+
+/* Inline form validation */
+
+.eq-page input.eq-invalid,
+.eq-page select.eq-invalid {
+  border-color: var(--color-error);
+  background-color: rgba(248, 113, 113, 0.04);
+}
+
+.eq-page input.eq-invalid:focus,
+.eq-page select.eq-invalid:focus {
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.12);
+}
+
+.eq-field-error {
+  display: block;
+  color: var(--color-error);
+  font-size: 13px;
+  margin-top: var(--spacing-xs);
+}
+
+/* Individual equipment details */
+
+.eq-detail-label {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  margin-bottom: var(--spacing-xs);
+}
+
+.eq-detail-grid {
+  padding: var(--spacing-md) 0;
+}
+
+.eq-detail-grid p {
+  color: var(--color-text);
+  margin-bottom: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.eq-detail-card .eq-page-header {
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.eq-history-card > p {
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+/* Error and success messages */
+
+.eq-alert {
+  padding: 12px 16px;
+  border-radius: var(--border-radius);
+  margin-bottom: var(--spacing-md);
+  font-size: var(--font-size-small);
+  border: 1px solid transparent;
+}
+
+.eq-alert-error {
+  background-color: rgba(248, 113, 113, 0.08);
+  color: var(--color-error);
+  border-color: rgba(248, 113, 113, 0.25);
+}
+
+.eq-alert-success {
+  background-color: rgba(111, 191, 142, 0.08);
+  color: var(--color-success);
+  border-color: rgba(111, 191, 142, 0.25);
+}
+
+/* Empty states */
+
+.eq-empty {
+  text-align: center;
+  padding: var(--spacing-xl) var(--spacing-md) !important;
+  color: var(--color-muted) !important;
+}
+
+.eq-empty p {
+  color: var(--color-muted);
+}
+
+/* Keyboard accessibility */
+
+.eq-page button:focus-visible,
+.eq-page input:focus-visible,
+.eq-page select:focus-visible,
+.eq-page textarea:focus-visible {
+  outline: 2px solid var(--color-link);
+  outline-offset: 3px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 768px) {
+  .eq-page {
+    padding: var(--spacing-md);
+  }
+
+  .eq-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+
+  .eq-list-card,
+  .eq-form-card,
+  .eq-detail-card,
+  .eq-history-card {
+    padding: var(--spacing-md);
+  }
+
+  .eq-form-grid,
+  .eq-detail-grid {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-md);
+  }
+
+  .eq-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+
+  .eq-search,
+  .eq-filter {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .eq-table {
+    min-width: 700px;
+  }
+
+  .eq-table th,
+  .eq-table td {
+    padding: 12px;
+  }
+
+  .eq-page-header > .eq-btn {
+    width: 100%;
+  }
+}
+
+.eq-search {
+  flex: 1;
+  min-width: 200px;
+}
+
+.eq-filter {
+  min-width: 150px;
+}
