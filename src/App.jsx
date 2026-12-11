@@ -90,17 +90,10 @@ export default function App() {
         <Route path="/login" element={<Login />} />
 
         {/* Authenticated user routes */}
-        <Route
-          path="/view-equipment"
-          element={
-            <ProtectedRoute>
-              <ViewEquipment />
-            </ProtectedRoute>
-          }
-        />
+       
 
         <Route
-          path="/equipment"
+          path="/view-equipment"
           element={
             <ProtectedRoute>
               <Equipment />
@@ -109,7 +102,7 @@ export default function App() {
         />
 
         <Route
-          path="/users"
+          path="/view-users"
           element={
             <ProtectedRoute>
               <Users />
