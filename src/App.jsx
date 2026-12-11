@@ -3,23 +3,21 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useUser } from "./context/UserContext";
 
 import Home from "./Home";
-import About from "./About";
 import MyLoans from "./MyLoans";
 import AddUser from "./AddUser";
 import ViewUsers from "./ViewUsers";
-import AddEquipment from "./AddEquipment";
+
 import ViewEquipment from "./ViewEquipment";
 import Login from "./Login";
 import Logout from "./Logout";
-
-import EquipmentHistory from "./EquipmentHistory";
+import Equipment from "./Equipment";
 import UserHistory from "./UserHistory";
 import ActiveUserLoans from "./ActiveUserLoans";
 
+import Users from "./Users";
+
 // Sprint 3 equipment checkout, check-in, and overdue features.
 import Checkout from "./Checkout";
-import CheckInEquipment from "./CheckInEquipment";
-import OverdueEquipment from "./OverdueEquipment";
 import Loans from "./Loans";
 import Footer from "./Footer";
 import Header from "./Header";
@@ -88,7 +86,7 @@ export default function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
+
         <Route path="/login" element={<Login />} />
 
         {/* Authenticated user routes */}
@@ -100,6 +98,35 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/equipment"
+          element={
+            <ProtectedRoute>
+              <Equipment />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute>
+              <Users />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/users/:userId"
+          element={
+            <ProtectedRoute>
+              <Users />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route path="/equipment/:equipmentId" element={<Equipment />} />
 
         <Route
           path="/logout"
@@ -145,25 +172,6 @@ export default function App() {
           }
         />
 
-        <Route
-          path="/add-equipment"
-          element={
-            <StaffRoute>
-              <AddEquipment />
-            </StaffRoute>
-          }
-        />
-
-        {/* Staff-only equipment history */}
-        <Route
-          path="/equipment-history"
-          element={
-            <StaffRoute>
-              <EquipmentHistory />
-            </StaffRoute>
-          }
-        />
-
         {/* Equipment checkout */}
         <Route
           path="/view-loans"
@@ -183,25 +191,7 @@ export default function App() {
           }
         />
 
-        {/* Equipment check-in */}
-        <Route
-          path="/check-in-equipment"
-          element={
-            <StaffRoute>
-              <CheckInEquipment />
-            </StaffRoute>
-          }
-        />
-
         {/* Overdue equipment */}
-        <Route
-          path="/overdue-equipment"
-          element={
-            <StaffRoute>
-              <OverdueEquipment />
-            </StaffRoute>
-          }
-        />
 
         {/* Borrower-only routes */}
         <Route
