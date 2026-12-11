@@ -65,6 +65,9 @@ jobs:
       - name: Run loan display tests
         run: npm run test:loan-display
 
+      - name: Run dashboard tests
+        run: npm run test:dashboard
+
       - name: Run linter
         run: npm run lint
 

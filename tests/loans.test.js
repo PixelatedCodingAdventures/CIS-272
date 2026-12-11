@@ -834,6 +834,37 @@ describe("Test for loanControllers.js", () => {
     expect(body).toEqual({ message: "Equipment checked out successfully!" });
   });
 
+  test.each([
+    ["inactive borrower", { role: "borrower", is_active: 0 }],
+    ["staff member", { role: "lab_staff", is_active: 1 }],
+  ])("checkoutEquipment rejects an %s", async (description, user) => {
+    const connection = {
+      beginTransaction: jest.fn(),
+      commit: jest.fn(),
+      rollback: jest.fn(),
+      release: jest.fn(),
+      execute: jest
+        .fn()
+        .mockResolvedValueOnce([[{ status: "available" }]])
+        .mockResolvedValueOnce([[user]]),
+    };
+    db.getConnection.mockResolvedValue(connection);
+
+    const res = makeMockRes();
+    await checkoutEquipment(
+      { body: { equipment_id: 1, borrower_id: 2, due_date: getFutureDate() } },
+      res,
+    );
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "Only active borrowers can receive equipment.",
+    });
+    expect(connection.rollback).toHaveBeenCalled();
+    expect(connection.commit).not.toHaveBeenCalled();
+    expect(connection.execute).toHaveBeenCalledTimes(2);
+  });
+
   test("getActiveLoans returns active loans with equipment and borrower details", async () => {
     // Simulate an active loan returned by the database.
     const activeLoans = [

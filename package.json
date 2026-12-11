@@ -36,6 +36,7 @@
     "test": "dotenv run -- jest",
     "test:dates": "node --test tests/dates.node.mjs",
     "test:loan-display": "node --test tests/loanDisplay.node.mjs",
+    "test:dashboard": "node --test tests/dashboard.node.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

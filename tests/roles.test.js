@@ -37,6 +37,10 @@ describe("Role-based access control", () => {
   test("missing credentials return 401", async () => {
     expect((await request(app).get("/loans/my")).statusCode).toBe(401);
     expect((await request(app).get("/users")).statusCode).toBe(401);
+    expect((await request(app).get("/loans")).statusCode).toBe(401);
+    expect((await request(app).get("/loans/checkout-options")).statusCode).toBe(
+      401,
+    );
   });
 
   test("identity headers cannot authenticate a request", async () => {
@@ -76,6 +80,10 @@ describe("Role-based access control", () => {
     expect((await borrower.get("/users")).statusCode).toBe(403);
     expect((await borrower.get("/loans/active")).statusCode).toBe(403);
     expect((await borrower.get("/loans/overdue")).statusCode).toBe(403);
+    expect((await borrower.get("/loans")).statusCode).toBe(403);
+    expect((await borrower.get("/loans/checkout-options")).statusCode).toBe(
+      403,
+    );
   });
 
   test("lab staff can access staff-only endpoints", async () => {
@@ -100,4 +108,30 @@ describe("Role-based access control", () => {
     expect((await lead.get("/loans/active")).statusCode).toBe(200);
     expect((await lead.get("/loans/overdue")).statusCode).toBe(200);
   });
+
+  test.each(["lab_staff", "department_lead"])(
+    "%s can access loan management and checkout options",
+    async (role) => {
+      const staff = await as(role, 2);
+
+      expect((await staff.get("/loans")).statusCode).toBe(200);
+
+      pool.query
+        .mockResolvedValueOnce([[{ id: 1, name: "Camera" }], []])
+        .mockResolvedValueOnce([[{ id: 2, name: "Borrower" }], []])
+        .mockResolvedValueOnce([
+          [{ today: "2026-01-01", default_due_date: "2026-01-15" }],
+          [],
+        ]);
+      const options = await staff.get("/loans/checkout-options");
+
+      expect(options.statusCode).toBe(200);
+      expect(options.body).toEqual({
+        equipment: [{ id: 1, name: "Camera" }],
+        borrowers: [{ id: 2, name: "Borrower" }],
+        today: "2026-01-01",
+        default_due_date: "2026-01-15",
+      });
+    },
+  );
 });
