@@ -36,8 +36,8 @@ import "./App.css";
 const pageTitles = [
   ["/", "Home"],
   ["/login", "Login"],
-  ["/equipment", "Manage Equipment"],
-  ["/users", "Manage Users"],
+  ["/equipment", "Manage Equipment."],
+  ["/users", "Manage Users."],
   ["/users/:userId", "User Details"],
   ["/equipment/:equipmentId", "Equipment Details"],
   ["/logout", "Logout"],
@@ -47,7 +47,7 @@ const pageTitles = [
   ["/view-loans", "Loans"],
   ["/checkout-equipment", "New Checkout"],
   ["/my-loans", "My Loans"],
-  ["/about", "About"]
+  ["/about", "About"],
 ];
 
 function PageTitle() {
