@@ -1,10 +1,11 @@
+import { Link } from "react-router-dom";
 export default function Footer() {
   return (
     <footer className="page-footer">
       <div className="page-container">
         <span>Equipment Lab</span>
         <span>
-          <a href="/about">About</a>
+          <Link to="/about">About</Link>
         </span>
       </div>
     </footer>
