@@ -1,228 +1,504 @@
+# Equipment Checkout
+
 [![CI](https://github.com/PixelatedCodingAdventures/CIS-272/actions/workflows/ci.yml/badge.svg)](https://github.com/PixelatedCodingAdventures/CIS-272/actions/workflows/ci.yml)
 
-# Cloning the branch
+A full-stack web application for managing equipment inventory, user accounts, equipment checkouts, returns, overdue loans, and borrowing history.
 
-In terminal: git clone git@github.com:PixelatedCodingAdventures/CIS-272.git <br>
-cd to folder and type: <br>
-git checkout develop <br>
-this should bring in all the files.
+Developed for CIS 272 – Agile Software Development at Spokane Community College during Fall 2026.
 
-# Installing
+## Live Application
 
-Type: npm install <br>
-This should install all the dependencies in package.json
+- **Application:** https://www.equipmentcheckout.online
+- **Health Check:** https://www.equipmentcheckout.online/health
+- **Target Release:** v1.0.0
 
-# Environment credentials
+### Dashboard and Navigation
 
-`.env.example` documents all environment variables used by the application. \<br>
-The `.env` file is used for local development credentials and is excluded from Git. \<br>
-Docker provides the required environment variables automatically, so a `.env` file is not required when running the application with Docker.
+- Administrative dashboard with equipment and loan statistics.
+- Overdue loan notifications.
+- Role-specific navigation and account controls.
+- Consistent application styling and reusable UI components.
 
-# db.js
+### Equipment Management
 
-This file is to do with database connection. pulls in info from the .env file.
+- Search and filter equipment inventory.
+- View, add, edit, and delete eligible equipment records.
+- Track unique asset tags, descriptions, and locations.
+- Manage equipment availability and physical condition.
+- View individual equipment details and loan history.
 
-# app.js
+### Loan Management
 
-Serves one page or API endpoint (GET /) - (localhost:3000) <br>
-Health check for app + DB (GET /health) - (localhost:3000/health)
+- Check out equipment using searchable equipment and borrower selectors.
+- Automatically populate a default return date.
+- View active, overdue, and all loans.
+- Process equipment returns.
+- Record return conditions and optional notes.
+- Prevent multiple active loans for the same equipment item.
 
-# migrate.js
+### User Management
 
-Runs SQL database migrations using the MySQL connection pool in `db.js`. <br>
-Creates a `schema_migrations` table to track completed migrations. <br>
-Processes migration files in filename order and skips migrations that have already been applied.
+- Search and filter registered users.
+- Create and manage user accounts.
+- Assign application roles.
+- Activate and deactivate accounts.
+- View individual borrower details and borrowing history.
 
-Current migration files:
+### Borrower Functionality
 
-- `001_initial.sql` - Creates the initial `app_setup` table.
-- `002_create_users.sql` - Creates the users table and defines user roles.
-- `003_create_equipment.sql` - Creates the equipment inventory table.
-- `004_create_loans.sql` - Creates the loans table with foreign keys and checkout constraints.
+- Browse equipment inventory.
+- View personal active and overdue loans.
+- Review checkout dates, due dates, and loan statuses.
 
-Run migrations using:
+### Equipment Management
 
-```
-npm run migrate
-```
+- View, add, edit, and delete equipment.
+- Track unique asset tags, descriptions, and locations.
+- Manage equipment availability and physical condition.
+- View individual equipment checkout and return history.
 
-Migrations also run automatically when the application starts through Docker Compose.
+### Loan Management
 
-# Database Schema
+- Check out equipment to borrowers.
+- Assign and track return dates.
+- Process equipment returns.
+- Record return conditions and optional notes.
+- View active and overdue equipment loans.
+- Prevent multiple active loans for the same equipment item.
 
-Sprint 2 introduces three main database tables: `users`, `equipment`, and `loans`.
+### User Management
 
-## Users Table
+- Create and manage user accounts.
+- Assign application roles.
+- Activate and deactivate accounts.
+- View individual borrower loans and borrowing history.
 
-Stores application users and their assigned roles.
+### Borrower Functionality
 
-- `id` - Primary key.
-- `name` - User's name.
-- `email` - Unique email address.
-- `password_hash` - Stores the hashed password.
-- `role` - Borrower, lab staff, or department lead.
-- `is_active` - Indicates whether the account is active.
-- Timestamps track record creation and updates.
+- View equipment inventory.
+- View personal active and overdue loans.
+- Review checkout dates, due dates, and loan statuses.
+
+## User Roles
+
+| Role            | Responsibilities                                          |
+| --------------- | --------------------------------------------------------- |
+| Borrower        | View equipment and personal loans                         |
+| Lab Staff       | Manage equipment, borrower accounts, loans, and returns   |
+| Department Lead | Administrative access, including staff account management |
 
 Lab staff can manage borrower accounts. Only department leads can create,
 edit, or delete staff accounts or assign staff roles. Account status and role
 are checked on each authenticated API request. Users cannot delete their own
 accounts.
 
-## Equipment Table
+## Screenshots
 
-Stores equipment inventory and availability information.
+Application screenshots are available in the
+[Documentation Screenshots](docs/screenshots/) directory.
 
-- `id` - Primary key.
-- `name` - Equipment name.
-- `asset_tag` - Unique equipment identifier.
-- `description` - Optional equipment details.
-- `status` - Available, checked out, maintenance, or retired.
-- `equipment_condition` - Excellent, good, fair, poor, or damaged.
-- Timestamps track record creation and updates.
+## Technology Stack
 
-## Loans Table
+| Category                | Technology                           |
+| ----------------------- | ------------------------------------ |
+| Frontend                | React 19, Vite 8, React Router 7     |
+| Backend                 | Node.js, Express 5                   |
+| Database                | MySQL 8.0                            |
+| Authentication          | Express sessions, bcrypt             |
+| Session Storage         | SQLite                               |
+| Development Environment | Docker, Docker Compose               |
+| Testing                 | Jest, Supertest, Node.js Test Runner |
+| Code Quality            | ESLint, Prettier                     |
+| Continuous Integration  | GitHub Actions                       |
+| Production Hosting      | OVHcloud VPS, Ubuntu Linux           |
+| Process Management      | Forever                              |
 
-Tracks equipment checkouts and returns.
+## Getting Started
 
-- `id` - Primary key.
-- `borrower_id` - Foreign key referencing `users.id`.
-- `equipment_id` - Foreign key referencing `equipment.id`.
-- `checkout_date` - Date equipment was checked out.
-- `due_date` - Required return date.
-- `return_date` - Actual return date, if returned.
-- `return_condition` - Equipment condition upon return.
-- Timestamps track record creation and updates.
+### Prerequisites
 
-## Database Relationships and Constraints
+Install the following:
 
-- Each loan belongs to one user and one equipment item.
-- Foreign keys prevent loans from referencing nonexistent users or equipment.
-- Due dates cannot be earlier than checkout dates.
-- Return dates cannot be earlier than checkout dates.
-- A unique constraint on the generated `active_equipment_id` column prevents an equipment item from having multiple active loans.
-- Once equipment is returned, it can be checked out again.
-- Unique constraints prevent duplicate user emails and equipment asset tags.
-- Foreign key restrictions prevent deleting users or equipment referenced by loans.
+- Git
+- Docker Desktop
+- Node.js 22 or a compatible later version
+- npm
 
-# tests/app.test.js
+Node.js and npm are required to run the React development server directly on the host computer.
 
-Jest tests that: (GET /) and expects: "Equipment Checkout API" <br>
-Jest tests that: (GET /health) and expects: {"app":"up","database":"up"}
+### 1. Clone the Repository
 
-# tests/database.test.js
-
-Jest tests that verify the Sprint 2 database schema and constraints.
-
-The seven automated tests verify:
-
-- All required database tables exist.
-- All four migrations are recorded in `schema_migrations`.
-- Loans cannot reference nonexistent borrowers.
-- Loans cannot reference nonexistent equipment.
-- Due dates cannot be earlier than checkout dates.
-- Equipment cannot have multiple active loans.
-- Returned equipment can be checked out again.
-
-Run all automated tests locally:
-
+```bash
+git clone https://github.com/PixelatedCodingAdventures/CIS-272.git
+cd CIS-272
 ```
-npm test -- --runInBand
+
+For development work, check out the development branch:
+
+```bash
+git checkout develop
+```
+
+### 2. Install Dependencies
+
+```bash
+npm ci
+```
+
+### 3. Configure Environment Variables
+
+The `.env.example` file documents the local database and server configuration.
+
+Create a local environment file:
+
+```bash
+cp .env.example .env
+```
+
+| Variable        | Purpose             | Development Value  |
+| --------------- | ------------------- | ------------------ |
+| WEB_SERVER_PORT | Express server port | 3000               |
+| DB_HOST         | Database hostname   | 127.0.0.1          |
+| DB_PORT         | MySQL port          | 3306               |
+| DB_USER         | Database username   | testuser           |
+| DB_PASSWORD     | Database password   | testpassword       |
+| DB_NAME         | Database name       | equipment_checkout |
+
+Additional application configuration:
+
+| Variable       | Purpose                        |
+| -------------- | ------------------------------ |
+| SESSION_SECRET | Express session signing secret |
+| NODE_ENV       | Application environment        |
+| VITE_API_URL   | Frontend API base URL          |
+
+The values above are intended for local development. Production credentials must be configured separately.
+
+Docker Compose provides the database and server environment variables required by its containers.
+
+Never commit actual production credentials or the `.env` file.
+
+### 4. Start the Backend and Database
+
+Start Docker Desktop, then run:
+
+```bash
+docker compose up -d --build
+```
+
+Docker Compose automatically:
+
+- Builds the Node.js application container.
+- Starts the MySQL 8.0 database container.
+- Initializes the application database.
+- Waits for MySQL to become healthy.
+- Applies pending database migrations.
+- Starts the Express backend.
+
+Verify that the containers are running:
+
+```bash
+docker compose ps
+```
+
+### 5. Seed Development Data
+
+To populate the local database with demonstration data, run:
+
+```bash
+docker compose exec app npm run seed
+```
+
+Database seeding is separate from schema migrations and should only be performed in a development or demonstration environment.
+
+The seed runner prevents execution when `NODE_ENV` is set to `production`.
+
+Do not seed the production database.
+
+### 6. Start the Frontend
+
+From the project root:
+
+```bash
+npm run dev
+```
+
+Open the React application in a browser.
+
+| Service         | URL                          |
+| --------------- | ---------------------------- |
+| React Frontend  | http://localhost:5173        |
+| Express Backend | http://localhost:3000        |
+| Health Check    | http://localhost:3000/health |
+
+The health endpoint should return:
+
+```json
+{
+  "app": "up",
+  "database": "up"
+}
+```
+
+### 7. Stop the Application
+
+Stop the Vite development server using `Ctrl+C`.
+
+Stop the Docker containers:
+
+```bash
+docker compose down
+```
+
+Database records are preserved in the Docker volume.
+
+## Database
+
+The application uses MySQL 8.0 as its primary relational database.
+
+### Primary Tables
+
+| Table             | Purpose                                                       |
+| ----------------- | ------------------------------------------------------------- |
+| users             | User accounts, credentials, roles, and account status         |
+| equipment         | Inventory records, asset tags, locations, and conditions      |
+| loans             | Equipment checkout, due dates, returns, and borrowing history |
+| schema_migrations | Tracks completed database migrations                          |
+| app_setup         | Initial application setup                                     |
+
+### Data Integrity
+
+The database enforces:
+
+- Unique user email addresses.
+- Unique equipment asset tags.
+- Valid user and equipment references.
+- Valid checkout, due, and return dates.
+- A maximum of one active loan per equipment item.
+- Referential integrity for historical loan records.
+
+### Database Migrations
+
+| Migration                          | Purpose                               |
+| ---------------------------------- | ------------------------------------- |
+| 001_initial.sql                    | Initial application setup             |
+| 002_create_users.sql               | User account table                    |
+| 003_create_equipment.sql           | Equipment inventory table             |
+| 004_create_loans.sql               | Loan table and relational constraints |
+| 005_add_admin_user.sql             | Initial administrative account        |
+| 009_add_return_condition_notes.sql | Return condition notes                |
+| 010_add_equipment_location.sql     | Equipment location                    |
+| 011_change_loan_due_date.sql       | Calendar-based loan due dates         |
+
+Migrations run automatically when the Docker application starts.
+
+To run migrations manually:
+
+```bash
+npm run migrate
+```
+
+The migration runner processes SQL files in filename order and skips migrations already recorded in `schema_migrations`.
+
+### Resetting the Local Database
+
+To completely recreate the local Docker database:
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
+If demonstration data is needed afterward:
+
+```bash
+docker compose exec app npm run seed
+```
+
+**Warning:** The `-v` option permanently deletes data stored in the local Docker database volume. Never use database reset procedures against the production database.
+
+## Testing
+
+Start the backend and database before running database-dependent tests.
+
+### Run Automated Tests
+
+```bash
+npm test
+```
+
+Alternatively, run the Jest tests inside Docker:
+
+```bash
+docker compose exec app npm test
+```
+
+### Run Utility Regression Tests
+
+```bash
 npm run test:dates
 npm run test:loan-display
 ```
 
-Run all automated tests inside Docker:
+### Test Coverage Areas
 
+- Application and database health.
+- Database schema and constraints.
+- User management.
+- Equipment management.
+- Equipment checkout and return.
+- Borrower-specific loan access.
+- Equipment history.
+- Overdue equipment.
+- Role-based authorization.
+- Date formatting.
+- Shared loan display utilities.
+
+## Code Quality
+
+Run ESLint:
+
+```bash
+npm run lint
 ```
-docker compose run --rm test
+
+Format the repository:
+
+```bash
+npm run format
 ```
 
-All 9 tests (2 application tests and 7 database tests) passed locally and inside Docker during Sprint 2 verification.
+Verify formatting:
 
-# server.js
+```bash
+npm run format:check
+```
 
-Launches the webserver
+Create a production frontend build:
 
-# launch steps
+```bash
+npm run build
+```
 
-npm run migrate - sends mysql table to DB. <br>
-npm test - runs Jest tests. <br>
-npm run lint - runs linter (should show nothing if linter passes) <br>
-npm start - starts the webserver
+The generated frontend build is stored in `dist/`.
 
-# CI/CD
+## Continuous Integration
 
-the github actions for CI/CD runs from a single file: .github\workflows\ci.yml <br>
-This takes a few minutes because it has to load a Linux server, install Node.js and MySQL, and then run the tests. <br>
-To view pipeline click "actions tab" after a push/merge to develop/main.
+GitHub Actions runs automated verification on pushes and pull requests targeting `main` and `develop`.
 
-# Deployment
+The CI pipeline uses Ubuntu, Node.js 22, and MySQL 8.0.
 
-The Equipment Checkout application is deployed on an OVHcloud VPS running Ubuntu Linux with Node.js 24, Express.js, and MySQL 8.0.
+Verification stages:
 
-# Production Environment
+1. Check out the repository.
+2. Configure Node.js.
+3. Install dependencies.
+4. Run database migrations.
+5. Run Jest tests.
+6. Run date regression tests.
+7. Run loan display utility tests.
+8. Run ESLint.
+9. Verify Prettier formatting.
+10. Build the React frontend.
 
-- Hosting Provider: OVHcloud VPS
-- Operating System: Ubuntu Linux
-- Runtime: Node.js 24
-- Backend: Express.js
-- Database: MySQL 8.0
-- Process Manager: Forever
-- Version Control: GitHub
+Workflow: [GitHub Actions CI](.github/workflows/ci.yml)
 
-# Public URLs
+## Project Structure
 
-Live Application: https://www.equipmentcheckout.online
+```text
+CIS-272/
+├── .github/
+│   └── workflows/
+├── controllers/
+├── docs/
+│   ├── adr/
+│   ├── retro/
+│   ├── architecture.md
+│   ├── ai-usage.md
+│   ├── release-notes.md
+│   ├── ui-design-system.md
+│   └── user-guide.md
+├── helpers/
+├── middleware/
+├── migrations/
+├── public/
+├── routes/
+├── seed/
+├── src/
+│   ├── assets/
+│   ├── components/
+│   ├── context/
+│   ├── utils/
+│   ├── api.js
+│   ├── App.jsx
+│   ├── App.css
+│   ├── index.css
+│   └── main.jsx
+├── tests/
+├── .env.example
+├── app.js
+├── server.js
+├── db.js
+├── migrate.js
+├── seed.js
+├── reset-database.js
+├── Dockerfile
+├── compose.yaml
+├── package.json
+├── package-lock.json
+├── vite.config.js
+└── README.md
+```
 
-Health Check: https://www.equipmentcheckout.online/health
+For additional technical information, see the [Application Architecture](docs/architecture.md).
 
-# Deployment Steps
+## Production Deployment
 
-## Update the Server
+The documented production environment uses an OVHcloud VPS running Ubuntu Linux with Node.js 24, Express, MySQL 8.0, and Forever.
+
+Docker is used separately for local development and testing.
+
+### Initial Server Setup
 
 Update the Ubuntu package list and install curl:
 
-```
+```bash
 sudo apt update
 sudo apt install -y curl
 ```
 
-## Install Node.js 24
+Install Node.js 24:
 
-Install Node.js 24 using the NodeSource repository:
-
-```
+```bash
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt install -y nodejs
 ```
 
-## Install MySQL
+Install and start MySQL:
 
-Install MySQL 8.0:
-
-```
+```bash
 sudo apt install mysql-server -y
-```
-
-Enable MySQL to start automatically when the server boots:
-
-```
 sudo systemctl enable mysql
 sudo systemctl start mysql
 ```
 
-## Configure the Database
+Install Forever:
+
+```bash
+sudo npm install -g forever
+```
+
+### Configure the Production Database
 
 Open the MySQL console:
 
-```
+```bash
 sudo mysql
 ```
 
-Create the database and database user:
+Create the application database and database user for a new installation:
 
-```
+```sql
 CREATE DATABASE equipment_checkout;
 
 CREATE USER 'YOUR_DB_USER'@'localhost'
@@ -235,310 +511,216 @@ TO 'YOUR_DB_USER'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
-Replace the placeholders with the production database credentials. Do not commit actual production passwords to GitHub.
+Replace the placeholders with the appropriate production credentials.
 
-Exit the MySQL console:
+Do not recreate an existing production database.
 
-```
-EXIT;
-```
+### Deploy the Application
 
-## Clone the Repository
+For a new installation:
 
-Clone the Equipment Checkout repository onto the Ubuntu server:
-
-```
+```bash
 git clone https://github.com/PixelatedCodingAdventures/CIS-272.git
 cd CIS-272
-```
-
-Check out the branch or release intended for production.
-
-## Install Dependencies
-
-Install the application dependencies:
-
-```
-npm install
+git checkout main
+npm ci
 ```
 
 Configure the production environment variables using `.env.example` as a reference.
 
-## Run Database Migrations
+Configure the frontend API base URL for the production environment before building the React application.
 
-Before starting the application, apply any pending database migrations:
+Apply pending migrations:
 
-```
+```bash
 npm run migrate
 ```
 
-The migration runner creates the required database tables, records completed migrations in `schema_migrations`, and skips migrations that have already been applied.
+Build the frontend:
 
-Ensure the production database credentials are configured correctly before running this command.
-
-Note: Production migrations should be coordinated with the team member responsible for deployment. Do not reset or delete the production database.
-
-## Install Forever
-
-Forever is used to keep the Node.js application running and restart it if the process crashes.
-
-Install Forever globally:
-
-```
-sudo npm install -g forever
-```
-
-## Bundle the React build
-
-```
+```bash
 npm run build
 ```
 
-## Alter app.js to serve the React build
+The production server must be configured to serve the generated React build, support client-side routing, and preserve the Express API endpoints.
 
-```
-comment out
-/*
-app.get("/", (req, res) => {
-  res.send("Equipment Checkout API");
-});
-*/
-```
+Start the application using the configured production entry point.
 
-## Alter server.js to serve the React build
+The documented Forever commands are:
 
-after "const PORT" add:
-
-```
-
-
-const path = require("path");
-
-app.use(express.static(path.join(__dirname, "dist")));
-
-app.get("/{*splat}", (req, res) => {
-  res.sendFile(path.join(__dirname, "dist", "index.html"));
-});
-
-
-```
-
-## Start the Application
-
-Start the Express.js application:
-
-```
+```bash
 forever start server.js
-```
-
-To view running processes:
-
-```
 forever list
 ```
 
 To stop the application:
 
-```
+```bash
 forever stop server.js
 ```
 
-Note: Forever does not automatically configure application startup after a server reboot. Additional startup configuration is required.
+Forever does not automatically configure application startup after a server reboot. Additional server configuration is required for automatic startup.
 
-# Deployment Verification
+### Deployment Verification
 
-## Application Endpoint
-
-Open the following URL:
+Verify the live application:
 
 https://www.equipmentcheckout.online
 
-The page should display:
-
-```
-Equipment Checkout API
-```
-
-## Health Check Endpoint
-
-To verify that both the application and database are running correctly, open:
+Verify the application and database health:
 
 https://www.equipmentcheckout.online/health
 
-The health endpoint should return:
-
-```
-{"app":"up","database":"up"}
-```
-
-# Deployment Notes
-
-The production application runs directly on an Ubuntu Linux VPS using Node.js, Express.js, MySQL 8.0, and Forever.
-
-Docker is used separately for local development and testing.
-
-GitHub Actions runs automated CI checks when changes are pushed or merged to develop/main.
-
-The public application URLs are documented in this README and shared with the development team through Slack.
-
-Additional production details, including HTTPS configuration, database migrations, automatic startup after reboot, and future deployment updates, should be confirmed with the team member responsible for the VPS.
-
-# Docker Setup
-
-The application can be run using Docker with Node.js 22 and MySQL 8.0. Docker provides a consistent development environment for all team members without requiring Node.js or MySQL to be installed locally.
-
-## Prerequisites
-
-Before running the project with Docker, install:
-
-- Git & Docker Desktop
-
-Docker Desktop must be running before using the Docker commands below.
-
-## Start the Application
-
-From the project root directory, run: (the `bash` breaks the code colors. Don't include with your terminal commands)
-
-```bash
-docker compose up --build
-```
-
-Docker will automatically:
-
-- Build the non-root Node.js 22 application container with production dependencies.
-- Start the MySQL 8.0 database container.
-- Create the application database and database user.
-- Wait for MySQL to become healthy.
-- Run all pending database migrations in filename order.
-- Skip migrations that have already been applied.
-- Start the application on port 3000.
-  Once startup is complete, open:
-  `http://localhost:3000`
-  The page should display:
-  `Equipment Checkout API`
-  To verify that both the application and database are running correctly, open:
-  `http://localhost:3000/health`
-  The health endpoint should return:
+Expected health response:
 
 ```json
-{ "app": "up", "database": "up" }
+{
+  "app": "up",
+  "database": "up"
+}
 ```
 
-## Stop the Application
+Verify authentication and the required application workflows after deployment.
 
-If Docker Compose is running in the terminal, press: (May take a bit to "quit". Repeat a second time.)
-`Ctrl+C`
-The containers can also be stopped with:
+### Production Updates
+
+Production updates must be coordinated with the team member responsible for the VPS.
+
+Before applying an update:
+
+- Verify that the release has passed CI and peer review.
+- Confirm the production environment configuration.
+- Back up the database before schema changes.
+- Apply pending migrations.
+- Build the updated frontend.
+- Restart the application using the established server configuration.
+- Verify the application and health endpoint.
+
+Never run development seed or database reset procedures against production.
+
+## Development Workflow
+
+### Branches
+
+| Branch        | Purpose                                                   |
+| ------------- | --------------------------------------------------------- |
+| main          | Production and release-ready code                         |
+| develop       | Development and integration                               |
+| Task branches | Individual stories, fixes, refactoring, and documentation |
+
+### Contributing
+
+1. Check out develop.
+2. Pull the latest changes.
+3. Create a branch for the assigned issue.
+4. Implement the required changes.
+5. Test the application.
+6. Create meaningful commits.
+7. Push the branch.
+8. Open a pull request targeting develop.
+9. Complete peer review and CI verification.
+10. Merge approved changes.
+
+Example:
 
 ```bash
-docker compose down
+git checkout develop
+git pull
+git checkout -b feature/assigned-task
 ```
 
-The MySQL database data is preserved in a Docker volume when the containers are stopped.
+Use branch names appropriate to the assigned work.
 
-## Restart the Application
+### Definition of Done
 
-To start the application again, run:
+A task is considered complete when:
 
-```bash
-docker compose up
-```
+- Acceptance criteria are satisfied.
+- Required tests are written and passing.
+- Code is reviewed and approved.
+- GitHub Actions CI passes.
+- Documentation is updated where necessary.
+- Approved changes are integrated into the appropriate branch.
 
-To rebuild the application image and start the containers, run:
+## Documentation
 
-```bash
-docker compose up --build
-```
+| Document                                     | Description                                                   |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| [User Guide](docs/user-guide.md)             | Application usage and role-specific workflows                 |
+| [Architecture](docs/architecture.md)         | Technical design and application structure                    |
+| [Release Notes](docs/release-notes.md)       | Features, improvements, limitations, and release verification |
+| [AI Usage](docs/ai-usage.md)                 | AI-assisted development disclosure                            |
+| [UI Design System](docs/ui-design-system.md) | Shared styles, components, and implementation examples        |
+| [Architectural Decision Records](docs/adr/)  | Major technology and infrastructure decisions                 |
+| [Sprint Retrospectives](docs/retro/)         | Sprint outcomes and team improvements                         |
+| [Sprint 0 Documents](docs/)                  | Product selection, statement of work, and team charter        |
+| [Application Screenshots](docs/screenshots/) | Final application screenshots                                 |
 
-## Run Automated Tests
+## Known Limitations and Future Improvements
 
-From the project root, run:
+- Borrowers cannot independently process equipment checkouts or returns.
+- Lab Staff and Department Lead currently share administrative permissions.
+- Automated overdue notifications are not included.
+- Equipment reservations are not included.
+- Barcode and QR code scanning are not included.
+- Advanced reporting and analytics are not included.
 
-```bash
-docker compose run --rm test
-```
-
-This builds the separate test image, starts the database if needed, runs
-migrations, and runs the Jest test suite. The runtime application image does
-not include development dependencies.
-
-## Run ESLint
-
-From the project root, run:
-
-```bash
-docker compose run --rm test npm run lint
-```
-
-If linting passes, ESLint should complete without reporting errors.
-
-## Reset the Docker Database
-
-To completely remove the Docker MySQL database and recreate it from scratch, run:
-
-```bash
-docker compose down -v
-```
-
-Then start the application again:
-
-```bash
-docker compose up --build
-```
-
-WARNING: The `-v` option deletes all data stored in the Docker MySQL volume. Only use this command when a fresh database is required.
-
-## Docker Services
-
-The Docker environment contains these services:
-
-- `app` - Node.js 22 / Express application running on port 3000.
-- `db` - MySQL 8.0 database used by the application.
-- `test` - Optional development image used for tests and linting.
-
-The application connects to MySQL through Docker's internal network using the service name `db`. MySQL does not need to be installed locally when using the Docker setup.
+Additional release limitations and potential future improvements are documented in the [Release Notes](docs/release-notes.md).
 
 ## Troubleshooting
 
-If Docker commands fail, verify that Docker Desktop is installed and running.
-To check the current status of the containers:
+### Docker Containers Are Not Running
+
+Verify that Docker Desktop is running:
 
 ```bash
 docker compose ps
 ```
 
-To view container logs:
+Review container logs:
 
 ```bash
 docker compose logs
 ```
 
-If database initialization or migration problems require a completely fresh database:
+### Database Connection Failure
 
-```bash
-docker compose down -v
-docker compose up --build
-```
+- Verify that the MySQL container is running.
+- Verify the database configuration.
+- Check whether port 3306 is already in use.
+- Verify that the database health check passes.
 
-Remember that removing the Docker volume deletes all data stored in the Docker database.
+### Frontend Cannot Connect to the Backend
 
-## Definition of Done
+- Verify that the Express application is running.
+- Verify the API base URL configuration.
+- Check the backend health endpoint.
+- Verify that the frontend is running on the expected development port.
 
-A sprint is considered done when:
+### Automated Tests Fail
 
-- [ ] All acceptance criteria are met.
-- [ ] Automated tests are written and passing.
-- [ ] The pull request has been reviewed and approved by at least one teammate.
-- [ ] GitHub Actions CI is passing.
-- [ ] Changes are merged into main and deployed.
-- [ ] Any required documentation is updated.
+- Verify that the database is running.
+- Verify that all migrations have completed.
+- Review the failing test output.
+- Verify the local environment variables.
 
-## React
+## Development Team
 
-To launch the React frontend, run the following command from the project root directory:
+| Team Member       | GitHub                                                                    |
+| ----------------- | ------------------------------------------------------------------------- |
+| Cristian Phillips | [cristian-phillips](https://github.com/cristian-phillips)                 |
+| Rolin Olvera      | [PixelatedCodingAdventures](https://github.com/PixelatedCodingAdventures) |
+| James Theodorson  | [jetheodorson](https://github.com/jetheodorson)                           |
+| Inessa Baraniuk   | [planktonisa](https://github.com/planktonisa)                             |
 
-```bash
- "npm run dev"
-```
+## Academic Project
 
-The 'src' folder contains the React components. Take a look at 'App.jsx' to familiarize yourself with the code.
+**Course:** CIS 272 – Agile Software Development
+
+**Institution:** Spokane Community College
+
+**Term:** Fall 2026
+
+This application was developed collaboratively using Agile development practices, sprint planning, version control, peer reviews, automated testing, continuous integration, and incremental delivery.
+
+AI-assisted development is documented in [AI Usage](docs/ai-usage.md).

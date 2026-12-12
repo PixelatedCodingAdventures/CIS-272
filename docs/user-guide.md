@@ -47,9 +47,9 @@ If you cannot log in, verify your credentials or contact an authorized staff mem
 
 ### Logging Out
 
-1. Select Logout.
-2. Complete the logout action.
-3. Verify that you have returned to the login screen.
+1. Open the user dropdown menu in the application header.
+2. Select Logout.
+3. Verify that your authenticated session has ended.
 
 Always log out when finished, especially when using a shared computer.
 
@@ -87,7 +87,27 @@ Borrowers cannot access another borrower's loan records or perform administrativ
 
 Lab Staff and Department Lead are responsible for managing equipment, users, checkouts, returns, and loan records.
 
+### Dashboard
+
+The administrative Dashboard provides an overview of equipment
+inventory and loan activity, including equipment availability,
+outstanding loans, and overdue equipment.
+
+Use the application navigation to access Equipment, Loans,
+and Users according to your assigned permissions.
+
 ### 5.1 Equipment Management
+
+#### Viewing Equipment
+
+1. Open Equipment from the navigation menu.
+2. Use the search field to locate equipment.
+3. Apply a status filter to narrow the results.
+4. Select an equipment record to view its details.
+5. Review equipment information and available loan history.
+
+Authorized users can add, edit, and delete eligible equipment
+records from the consolidated Equipment interface.
 
 #### Adding Equipment
 
@@ -152,12 +172,13 @@ Consider marking equipment as Retired instead of deleting it.
 
 ### 6.1 Checking Out Equipment
 
-1. Open the equipment checkout functionality.
-2. Select the equipment being borrowed.
-3. Select the borrower receiving the equipment.
-4. Set or verify the required return date.
-5. Submit the checkout.
-6. Verify the successful checkout confirmation.
+1. Open Loans from the navigation menu.
+2. Select New Checkout.
+3. Search for and select available equipment.
+4. Search for and select the borrower.
+5. Review or adjust the automatically populated return date.
+6. Submit the checkout.
+7. Verify that the loan appears in the active loan list.
 
 Before completing the checkout:
 
@@ -206,6 +227,17 @@ The overdue information includes the equipment, borrower, due date, and number o
 Use this information to prioritize follow-up with borrowers and recover outstanding equipment.
 
 An overdue loan remains outstanding until its return is processed.
+
+### Viewing Loans
+
+The Loans page provides three views:
+
+- Active: Outstanding equipment loans.
+- Overdue: Outstanding loans past their required return date.
+- All: Current and historical loan records.
+
+Use the available loan actions to process equipment returns
+and review loan information.
 
 ## 7. User Management
 
@@ -263,6 +295,16 @@ Users referenced by existing loan records may be protected from deletion to pres
 
 Consider deactivating accounts instead of deleting them when historical records must be maintained.
 
+### Viewing Users
+
+1. Open Users from the navigation menu.
+2. Search or filter the registered users.
+3. Select a user to view individual account details.
+4. Review account information and borrower loan history.
+
+Authorized users can create, edit, activate, deactivate,
+and delete eligible user accounts.
+
 ## 8. Equipment and Borrower History
 
 ### 8.1 Equipment History
@@ -297,6 +339,15 @@ Borrower history includes equipment information, asset tags, checkout dates, due
 3. Review outstanding equipment and required return dates.
 
 If the borrower has no active loans, the application displays an appropriate message.
+
+Equipment history is accessible through individual equipment
+detail pages.
+
+Borrower loan history is accessible through individual user
+detail pages.
+
+Historical records preserve checkout dates, required return
+dates, return information, and loan status.
 
 ## 9. Application Messages
 
