@@ -2,7 +2,7 @@
   /* Color palette */
   --color-background: #131416;
   --color-surface: #181a1d;
-  --surface-2: #1d2024;
+  --color-surface-2: #1d2024;
   --color-surface-3: #24282d;
   --color-border: #2a2e33;
   --color-border-strong: #3a3f45;
@@ -51,38 +51,6 @@
   color-scheme: dark;
   color: var(--color-text);
   background-color: var(--color-background);
-}
-[data-theme="light"] {
-  --color-background: #f5f5f5;
-  --color-surface: #ffffff;
-  --color-border: #d1d5db;
-  --color-text: #1f2937;
-  --color-muted: #64748b;
-  --surface-2: #f1f3f5;
-  --surface-3: #e9ecef;
-  --color-border: #e1e4e8;
-  --color-text: #24292f;
-  --color-strong: #111418;
-  --color-link: #0b5cd5;
-
-  --color-primary: #2f6f4f;
-  --color-primary-hover: #285f44;
-  --color-active: #2f6f4f;
-
-  --color-error: #c62828;
-
-  --badge-success-bg: #dcf3e5;
-  --badge-success-fg: #1a6a3c;
-  --badge-info-bg: #dbeafe;
-  --badge-info-fg: #1d4f91;
-  --badge-warning-bg: #fdf0cf;
-  --badge-warning-fg: #8a5a00;
-  --badge-danger-bg: #fde2e1;
-  --badge-danger-fg: #b42318;
-  --badge-neutral-bg: #eceef1;
-  --badge-neutral-fg: #4b5563;
-
-  color-scheme: light;
 }
 
 /* Global defaults */

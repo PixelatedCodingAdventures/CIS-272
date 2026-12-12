@@ -4,7 +4,7 @@ export default function Footer() {
       <div className="page-container">
         <span>Equipment Lab</span>
         <span>
-          <a href="#">About</a> &middot; <a href="#">Help</a>
+          <a href="/about">About</a>
         </span>
       </div>
     </footer>

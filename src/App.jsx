@@ -13,6 +13,7 @@ import Logout from "./Logout";
 import Equipment from "./Equipment";
 import UserHistory from "./UserHistory";
 import ActiveUserLoans from "./ActiveUserLoans";
+import About from "./About";
 
 import Users from "./Users";
 
@@ -89,10 +90,12 @@ export default function App() {
 
         <Route path="/login" element={<Login />} />
 
+        <Route path="/about" element={<About />} />
+
         {/* Authenticated user routes */}
 
         <Route
-          path="/view-equipment"
+          path="/equipment"
           element={
             <ProtectedRoute>
               <Equipment />
@@ -101,7 +104,7 @@ export default function App() {
         />
 
         <Route
-          path="/view-users"
+          path="/users"
           element={
             <ProtectedRoute>
               <Users />

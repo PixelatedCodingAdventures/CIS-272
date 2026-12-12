@@ -1,13 +1,14 @@
 import { useUser } from "./context/UserContext";
 import { api } from "./api";
-import { NavLink } from "react-router-dom";
-import { useState } from "react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useState, useEffect, Fragment } from "react";
 
 export default function Header() {
   const { user, loading } = useUser();
   const { setUser } = useUser();
   const currentPath = window.location.pathname;
   const [matchCount, setMatchCount] = useState(0);
+  const navigate = useNavigate();
 
   const handleLoanNotification = async () => {
     try {
@@ -27,6 +28,7 @@ export default function Header() {
       setUser(null);
 
       // Redirect to login page
+      navigate("/login");
     } catch (error) {
       console.error(error.message);
     }
@@ -52,9 +54,9 @@ export default function Header() {
   const roleOutput = displayRole();
   const adminPaths = [
     { label: "Dashboard", href: "/" },
-    { label: "Equipment", href: "/view-equipment" },
+    { label: "Equipment", href: "/equipment" },
     { label: "Loans", href: "/view-loans" },
-    { label: "Users", href: "/view-users" },
+    { label: "Users", href: "/users" },
   ];
 
   const borrowerPaths = [
@@ -64,9 +66,11 @@ export default function Header() {
 
   const noRolePaths = [{ label: "Login", href: "/login" }];
 
-  if (user?.role === "lab_staff" || "department_lead") {
-    handleLoanNotification();
-  }
+  useEffect(() => {
+    if (user?.role === "lab_staff" || user?.role === "department_lead") {
+      handleLoanNotification();
+    }
+  });
   return (
     <>
       {/* Admin/Lab Staff Header */}
@@ -80,7 +84,7 @@ export default function Header() {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
+                strokeWidth="2"
                 aria-hidden="true"
               >
                 <rect x="3" y="7" width="18" height="13" rx="2" />
@@ -93,41 +97,23 @@ export default function Header() {
                 const isActive = currentPath === path.href;
                 return (
                   <>
-                    {path.label === "Loans" ? (
-                      <>
-                        {matchCount > 0 ? (
-                          <NavLink
-                            className="nav-item"
-                            key={path.href}
-                            to={path.href}
-                            aria-current={isActive ? "page" : undefined}
-                          >
-                            {path.label}
-                            <span class="nav__count" aria-label="1 overdue">
-                              {matchCount > 99 ? "99+" : matchCount}
-                            </span>
-                          </NavLink>
-                        ) : (
-                          <NavLink
-                            className="nav-item"
-                            key={path.href}
-                            to={path.href}
-                            aria-current={isActive ? "page" : undefined}
-                          >
-                            {path.label}
-                          </NavLink>
-                        )}
-                      </>
-                    ) : (
-                      <NavLink
-                        className="nav-item"
-                        key={path.href}
-                        to={path.href}
-                        aria-current={isActive ? "page" : undefined}
-                      >
-                        {path.label}
-                      </NavLink>
-                    )}
+                    <NavLink
+                      key={path.href}
+                      className="nav-item"
+                      to={path.href}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {path.label}
+
+                      {path.label === "Loans" && matchCount > 0 && (
+                        <span
+                          className="nav__count"
+                          aria-label={`${matchCount} overdue`}
+                        >
+                          {matchCount > 99 ? "99+" : matchCount}
+                        </span>
+                      )}
+                    </NavLink>
                   </>
                 );
               })}
@@ -145,7 +131,7 @@ export default function Header() {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    strokeWidth="2"
                     aria-hidden="true"
                   >
                     <path d="m6 9 6 6 6-6" />
@@ -159,14 +145,7 @@ export default function Header() {
                     </span>
                   </div>
                   <hr />
-                  <a href="#" role="menuitem">
-                    Profile
-                  </a>
-                  <a href="#" role="menuitem">
-                    Developer settings
-                  </a>
-                  <hr />
-                  <form method="get" action={handleLogout}>
+                  <form action={handleLogout}>
                     <button type="submit" role="menuitem">
                       Log out
                     </button>
@@ -189,7 +168,7 @@ export default function Header() {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
+                strokeWidth="2"
                 aria-hidden="true"
               >
                 <rect x="3" y="7" width="18" height="13" rx="2" />
@@ -201,14 +180,16 @@ export default function Header() {
               {borrowerPaths.map((path) => {
                 const isActive = currentPath === path.href;
                 return (
-                  <NavLink
-                    className="nav-item"
-                    key={path.href}
-                    to={path.href}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    {path.label}
-                  </NavLink>
+                  <Fragment key={path.href}>
+                    <NavLink
+                      className="nav-item"
+                      key={path.href}
+                      to={path.href}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {path.label}
+                    </NavLink>
+                  </Fragment>
                 );
               })}
             </nav>
@@ -225,7 +206,7 @@ export default function Header() {
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    stroke-width="2"
+                    strokeWidth="2"
                     aria-hidden="true"
                   >
                     <path d="m6 9 6 6 6-6" />
@@ -239,11 +220,7 @@ export default function Header() {
                     </span>
                   </div>
                   <hr />
-                  <a href="#" role="menuitem">
-                    Profile
-                  </a>
-                  <hr />
-                  <form method="get" action={handleLogout}>
+                  <form action={handleLogout}>
                     <button type="submit" role="menuitem">
                       Log out
                     </button>
@@ -266,7 +243,7 @@ export default function Header() {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
+                strokeWidth="2"
                 aria-hidden="true"
               >
                 <rect x="3" y="7" width="18" height="13" rx="2" />
