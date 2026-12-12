@@ -55,6 +55,11 @@ describe("Equipment Management CRUD Tests", () => {
         return [user ? [{ ...user }] : [], []];
       }
 
+      if (normalized === "SELECT ROLE, IS_ACTIVE FROM USERS WHERE ID = ?") {
+        const user = mockUsers.find((u) => u.id === Number(params[0]));
+        return [user ? [{ ...user }] : [], []];
+      }
+
       // INSERT equipment
       if (normalized.startsWith("INSERT INTO EQUIPMENT")) {
         // Match the equipment API's INSERT parameter order.

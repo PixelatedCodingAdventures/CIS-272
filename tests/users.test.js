@@ -136,7 +136,11 @@ describe("User Management CRUD Tests", () => {
 
         const user = mockUsers.find((u) => u.id === id);
 
-        if (!user) {
+        if (
+          !user ||
+          (normalized.includes("AND ROLE = 'BORROWER'") &&
+            user.role !== "borrower")
+        ) {
           return [{ affectedRows: 0 }, []];
         }
 
@@ -154,7 +158,11 @@ describe("User Management CRUD Tests", () => {
 
         const index = mockUsers.findIndex((u) => u.id === id);
 
-        if (index === -1) {
+        if (
+          index === -1 ||
+          (normalized.includes("AND ROLE = 'BORROWER'") &&
+            mockUsers[index].role !== "borrower")
+        ) {
           return [{ affectedRows: 0 }, []];
         }
 
@@ -299,10 +307,127 @@ describe("User Management CRUD Tests", () => {
     expect(user).toBeUndefined();
   });
 
+  test("DELETE /users/:id - Reject deleting the signed-in account", async () => {
+    const response = await agent.delete("/users/01");
+
+    expect(response.statusCode).toBe(403);
+    expect(response.body.error).toBe("You cannot delete your own account");
+    expect(mockUsers.some((user) => user.id === 1)).toBe(true);
+    expect((await agent.get("/users")).statusCode).toBe(200);
+  });
+
+  test.each(["1junk", "1.0", "1e0", "-1", "0", "9007199254740992"])(
+    "DELETE /users/:id - Reject invalid ID %s",
+    async (id) => {
+      const response = await agent.delete(`/users/${id}`);
+
+      expect(response.statusCode).toBe(400);
+      expect(response.body.error).toBe("Invalid user ID");
+      expect(mockUsers.some((user) => user.id === 1)).toBe(true);
+    },
+  );
+
   test("DELETE /users/:id - User not found", async () => {
     const response = await agent.delete(`/users/${userId}`);
 
     expect(response.statusCode).toBe(404);
     expect(response.body.error).toBe("User not found");
+  });
+
+  test("deleting another signed-in user revokes their session", async () => {
+    const created = await agent.post("/users").send({
+      name: "Signed-in Borrower",
+      email: "signed-in-borrower@example.com",
+      password: "password",
+      role: "borrower",
+    });
+    expect(created.statusCode).toBe(201);
+
+    const borrower = request.agent(app);
+    const login = await borrower.post("/login").send({
+      email: "signed-in-borrower@example.com",
+      password: "password",
+    });
+    expect(login.statusCode).toBe(200);
+    expect(
+      (await agent.delete(`/users/${created.body.userId}`)).statusCode,
+    ).toBe(200);
+    expect((await borrower.get("/loans/my")).statusCode).toBe(401);
+  });
+
+  test("only leads can manage staff accounts, while staff can manage borrowers", async () => {
+    const staffResponse = await agent.post("/users").send({
+      name: "Staff",
+      email: "staff@example.com",
+      password: "password",
+      role: "lab_staff",
+    });
+    const staffId = staffResponse.body.userId;
+    expect(staffResponse.statusCode).toBe(201);
+
+    const staff = request.agent(app);
+    expect(
+      (
+        await staff.post("/login").send({
+          email: "staff@example.com",
+          password: "password",
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    const data = {
+      name: "Staff",
+      email: "staff@example.com",
+      role: "department_lead",
+      is_active: true,
+    };
+    expect((await staff.put(`/users/${staffId}`).send(data)).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await staff.put(`/users/${staffId}`).send({ ...data, role: "borrower" }))
+        .statusCode,
+    ).toBe(403);
+    expect((await staff.delete(`/users/${staffId}`)).statusCode).toBe(403);
+    expect(
+      (await staff.post("/users").send({ ...data, password: "password" }))
+        .statusCode,
+    ).toBe(403);
+    expect(mockUsers.find((user) => user.id === staffId).role).toBe(
+      "lab_staff",
+    );
+
+    const borrower = await staff.post("/users").send({
+      name: "Borrower",
+      email: "borrower@example.com",
+      password: "password",
+      role: "borrower",
+    });
+    expect(borrower.statusCode).toBe(201);
+    expect(
+      (
+        await staff.put(`/users/${borrower.body.userId}`).send({
+          name: "Borrower",
+          email: "borrower@example.com",
+          role: "lab_staff",
+          is_active: true,
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await staff.put(`/users/${borrower.body.userId}`).send({
+          name: "Updated Borrower",
+          email: "borrower@example.com",
+          role: "borrower",
+          is_active: true,
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await staff.delete(`/users/${borrower.body.userId}`)).statusCode,
+    ).toBe(200);
+    expect((await staff.delete("/users/999999999")).statusCode).toBe(404);
+    expect((await agent.delete(`/users/${staffId}`)).statusCode).toBe(200);
   });
 });
