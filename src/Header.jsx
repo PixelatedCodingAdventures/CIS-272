@@ -60,7 +60,7 @@ export default function Header() {
   ];
 
   const borrowerPaths = [
-    { label: "Browse Equipment", href: "/view-equipment" },
+    { label: "Browse Equipment", href: "/equipment" },
     { label: "My Loans", href: "/my-loans" },
   ];
 
