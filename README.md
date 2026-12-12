@@ -81,10 +81,10 @@ Developed for CIS 272 – Agile Software Development at Spokane Community Colleg
 
 ## User Roles
 
-| Role            | Responsibilities                                      |
-| --------------- | ----------------------------------------------------- |
-| Borrower        | View equipment and personal loans                     |
-| Lab Staff       | Manage equipment, borrower accounts, loans, and returns |
+| Role            | Responsibilities                                          |
+| --------------- | --------------------------------------------------------- |
+| Borrower        | View equipment and personal loans                         |
+| Lab Staff       | Manage equipment, borrower accounts, loans, and returns   |
 | Department Lead | Administrative access, including staff account management |
 
 Lab staff can manage borrower accounts. Only department leads can create,
@@ -607,6 +607,7 @@ Never run development seed or database reset procedures against production.
 | main          | Production and release-ready code                         |
 | develop       | Development and integration                               |
 | Task branches | Individual stories, fixes, refactoring, and documentation |
+
 ### Contributing
 
 1. Check out develop.
@@ -645,14 +646,14 @@ A task is considered complete when:
 
 | Document                                     | Description                                                   |
 | -------------------------------------------- | ------------------------------------------------------------- |
-| [User Guide](docs/user-guide.md)              | Application usage and role-specific workflows                 |
+| [User Guide](docs/user-guide.md)             | Application usage and role-specific workflows                 |
 | [Architecture](docs/architecture.md)         | Technical design and application structure                    |
-| [Release Notes](docs/release-notes.md)        | Features, improvements, limitations, and release verification |
-| [AI Usage](docs/ai-usage.md)                   | AI-assisted development disclosure                            |
-| [UI Design System](docs/ui-design-system.md)  | Shared styles, components, and implementation examples        |
-| [Architectural Decision Records](docs/adr/)   | Major technology and infrastructure decisions                 |
-| [Sprint Retrospectives](docs/retro/)          | Sprint outcomes and team improvements                         |
-| [Sprint 0 Documents](docs/)                   | Product selection, statement of work, and team charter        |
+| [Release Notes](docs/release-notes.md)       | Features, improvements, limitations, and release verification |
+| [AI Usage](docs/ai-usage.md)                 | AI-assisted development disclosure                            |
+| [UI Design System](docs/ui-design-system.md) | Shared styles, components, and implementation examples        |
+| [Architectural Decision Records](docs/adr/)  | Major technology and infrastructure decisions                 |
+| [Sprint Retrospectives](docs/retro/)         | Sprint outcomes and team improvements                         |
+| [Sprint 0 Documents](docs/)                  | Product selection, statement of work, and team charter        |
 | [Application Screenshots](docs/screenshots/) | Final application screenshots                                 |
 
 ## Known Limitations and Future Improvements
