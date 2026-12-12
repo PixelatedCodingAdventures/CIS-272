@@ -1,4 +1,12 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  matchPath,
+  useLocation,
+} from "react-router-dom";
 
 import { useUser } from "./context/UserContext";
 
@@ -13,6 +21,7 @@ import Logout from "./Logout";
 import Equipment from "./Equipment";
 import UserHistory from "./UserHistory";
 import ActiveUserLoans from "./ActiveUserLoans";
+import About from "./About";
 
 import Users from "./Users";
 
@@ -23,6 +32,36 @@ import Footer from "./Footer";
 import Header from "./Header";
 
 import "./App.css";
+
+const pageTitles = [
+  ["/", "Home"],
+  ["/login", "Login"],
+  ["/equipment", "Manage Equipment"],
+  ["/users", "Manage Users"],
+  ["/users/:userId", "User Details"],
+  ["/equipment/:equipmentId", "Equipment Details"],
+  ["/logout", "Logout"],
+  ["/add-user", "Create User"],
+  ["/user-history", "User History"],
+  ["/active-user-loans", "Active User Loans"],
+  ["/view-loans", "Loans"],
+  ["/checkout-equipment", "New Checkout"],
+  ["/my-loans", "My Loans"],
+  ["/about", "About"],
+];
+
+function PageTitle() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const title =
+      pageTitles.find(([path]) => matchPath(path, pathname))?.[1] ??
+      "Page Not Found";
+    document.title = `${title} | Equipment Checkout`;
+  }, [pathname]);
+
+  return null;
+}
 
 // Protect routes that require login.
 function ProtectedRoute({ children }) {
@@ -80,6 +119,7 @@ function BorrowerRoute({ children }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <PageTitle />
       <Header />
 
       {/* Route Switchboard */}
@@ -89,10 +129,12 @@ export default function App() {
 
         <Route path="/login" element={<Login />} />
 
+        <Route path="/about" element={<About />} />
+
         {/* Authenticated user routes */}
 
         <Route
-          path="/view-equipment"
+          path="/equipment"
           element={
             <ProtectedRoute>
               <Equipment />
@@ -101,7 +143,7 @@ export default function App() {
         />
 
         <Route
-          path="/view-users"
+          path="/users"
           element={
             <ProtectedRoute>
               <Users />

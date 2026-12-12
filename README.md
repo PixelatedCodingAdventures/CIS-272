@@ -64,6 +64,11 @@ Stores application users and their assigned roles.
 - `is_active` - Indicates whether the account is active.
 - Timestamps track record creation and updates.
 
+Lab staff can manage borrower accounts. Only department leads can create,
+edit, or delete staff accounts or assign staff roles. Account status and role
+are checked on each authenticated API request. Users cannot delete their own
+accounts.
+
 ## Equipment Table
 
 Stores equipment inventory and availability information.
@@ -130,7 +135,7 @@ npm run test:loan-display
 Run all automated tests inside Docker:
 
 ```
-docker compose exec app npm test -- --runInBand
+docker compose run --rm test
 ```
 
 All 9 tests (2 application tests and 7 database tests) passed locally and inside Docker during Sprint 2 verification.
@@ -400,7 +405,7 @@ docker compose up --build
 
 Docker will automatically:
 
-- Build the Node.js 22 application container.
+- Build the non-root Node.js 22 application container with production dependencies.
 - Start the MySQL 8.0 database container.
 - Create the application database and database user.
 - Wait for MySQL to become healthy.
@@ -447,20 +452,22 @@ docker compose up --build
 
 ## Run Automated Tests
 
-While the Docker containers are running, open another terminal in the project root and run:
+From the project root, run:
 
 ```bash
-docker compose exec app npm test
+docker compose run --rm test
 ```
 
-This runs the Jest test suite inside the Node.js 22 application container.
+This builds the separate test image, starts the database if needed, runs
+migrations, and runs the Jest test suite. The runtime application image does
+not include development dependencies.
 
 ## Run ESLint
 
-While the Docker containers are running, run:
+From the project root, run:
 
 ```bash
-docker compose exec app npm run lint
+docker compose run --rm test npm run lint
 ```
 
 If linting passes, ESLint should complete without reporting errors.
@@ -483,10 +490,11 @@ WARNING: The `-v` option deletes all data stored in the Docker MySQL volume. Onl
 
 ## Docker Services
 
-The Docker environment contains two services:
+The Docker environment contains these services:
 
 - `app` - Node.js 22 / Express application running on port 3000.
 - `db` - MySQL 8.0 database used by the application.
+- `test` - Optional development image used for tests and linting.
 
 The application connects to MySQL through Docker's internal network using the service name `db`. MySQL does not need to be installed locally when using the Docker setup.
 

@@ -33,8 +33,16 @@ function isActive(value) {
 }
 
 // Shared Add/Edit User form
-function UserForm({ initialData, users, onSave, onCancel, saving }) {
+function UserForm({
+  initialData,
+  users,
+  onSave,
+  onCancel,
+  saving,
+  canAssignStaff,
+}) {
   const isEditing = Boolean(initialData?.id);
+  const assignableRoles = canAssignStaff ? ROLES : ["borrower"];
 
   const [formData, setFormData] = useState({
     ...EMPTY_FORM,
@@ -85,7 +93,7 @@ function UserForm({ initialData, users, onSave, onCancel, saving }) {
       nextErrors.password = "Password is required.";
     }
 
-    if (!ROLES.includes(formData.role)) {
+    if (!assignableRoles.includes(formData.role)) {
       nextErrors.role = "Select a valid role.";
     }
 
@@ -193,7 +201,7 @@ function UserForm({ initialData, users, onSave, onCancel, saving }) {
 
         <FormField label="Role" id="user-role" required error={errors.role}>
           <select {...fieldProps("role")} required>
-            {ROLES.map((role) => (
+            {assignableRoles.map((role) => (
               <option key={role} value={role}>
                 {formatDisplay(role)}
               </option>
@@ -403,7 +411,15 @@ function UserLoanHistory({ userId }) {
 }
 
 // Individual user details
-function UserDetails({ user, onBack, onEdit, onDelete, saving }) {
+function UserDetails({
+  user,
+  onBack,
+  onEdit,
+  onDelete,
+  saving,
+  canManage,
+  canDelete,
+}) {
   return (
     <>
       <button
@@ -446,25 +462,30 @@ function UserDetails({ user, onBack, onEdit, onDelete, saving }) {
           </tbody>
         </DataTable>
 
-        <div className="form-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onEdit(user)}
-            disabled={saving}
-          >
-            Edit User
-          </button>
+        {canManage && (
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => onEdit(user)}
+              disabled={saving}
+            >
+              Edit User
+            </button>
 
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() => onDelete(user)}
-            disabled={saving}
-          >
-            Delete User
-          </button>
-        </div>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => onDelete(user)}
+              disabled={saving || !canDelete}
+              title={
+                !canDelete ? "You cannot delete your own account" : undefined
+              }
+            >
+              Delete User
+            </button>
+          </div>
+        )}
       </section>
 
       <UserLoanHistory key={user.id} userId={user.id} />
@@ -478,6 +499,7 @@ export default function Users() {
   const { userId } = useParams();
 
   const [role, setRole] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [users, setUsers] = useState([]);
 
   const [search, setSearch] = useState("");
@@ -494,7 +516,11 @@ export default function Users() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const canManageUsers = role === "department_lead";
+  const canManageUsers = ["lab_staff", "department_lead"].includes(role);
+  const canAssignStaff = role === "department_lead";
+  const canManageAccount = (user) => canAssignStaff || user.role === "borrower";
+  const canDeleteAccount = (user) =>
+    currentUserId != null && String(user.id) !== String(currentUserId);
 
   // Load session and users
   useEffect(() => {
@@ -509,7 +535,7 @@ export default function Users() {
 
         const userRole = session.role ?? session.user?.role;
 
-        if (userRole !== "department_lead") {
+        if (!["lab_staff", "department_lead"].includes(userRole)) {
           throw new Error("You do not have permission to manage users.");
         }
 
@@ -517,6 +543,7 @@ export default function Users() {
 
         if (!cancelled) {
           setRole(userRole);
+          setCurrentUserId(session.user?.id);
           setUsers(data);
         }
       } catch (error) {
@@ -584,7 +611,7 @@ export default function Users() {
   }
 
   function handleEdit(user) {
-    if (!canManageUsers || saving) return;
+    if (!canManageUsers || !canManageAccount(user) || saving) return;
 
     clearFeedback();
     setEditingUser(user);
@@ -604,7 +631,10 @@ export default function Users() {
       return;
     }
 
-    if (formMode === "edit" && !editingUser) {
+    if (
+      formMode === "edit" &&
+      (!editingUser || !canManageAccount(editingUser))
+    ) {
       return;
     }
 
@@ -651,7 +681,7 @@ export default function Users() {
 
   // Open the shared confirmation dialog
   function handleDelete(user) {
-    if (!canManageUsers || saving) return;
+    if (!canManageUsers || !canManageAccount(user) || saving) return;
 
     clearFeedback();
     setDeleteTarget(user);
@@ -659,7 +689,12 @@ export default function Users() {
 
   // Perform deletion after confirmation
   async function handleConfirmDelete() {
-    if (!canManageUsers || !deleteTarget || saving) {
+    if (
+      !canManageUsers ||
+      !deleteTarget ||
+      !canManageAccount(deleteTarget) ||
+      saving
+    ) {
       return;
     }
 
@@ -697,7 +732,7 @@ export default function Users() {
 
   function handleBack() {
     clearFeedback();
-    navigate("/users");
+    navigate("/view-users");
   }
 
   function handleClearFilters() {
@@ -750,6 +785,10 @@ export default function Users() {
 
       {message && <Message type="success">{message}</Message>}
 
+      {!canAssignStaff && (
+        <p>Only department leads can manage staff accounts.</p>
+      )}
+
       {formMode ? (
         <UserForm
           key={editingUser?.id ?? "new"}
@@ -758,6 +797,7 @@ export default function Users() {
           onSave={handleSave}
           onCancel={handleCancel}
           saving={saving}
+          canAssignStaff={canAssignStaff}
         />
       ) : userId ? (
         selectedUser ? (
@@ -768,6 +808,8 @@ export default function Users() {
             onEdit={handleEdit}
             onDelete={handleDelete}
             saving={saving}
+            canManage={canManageAccount(selectedUser)}
+            canDelete={canDeleteAccount(selectedUser)}
           />
         ) : (
           <>
@@ -910,23 +952,32 @@ export default function Users() {
                           View
                         </button>
 
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={() => handleEdit(user)}
-                          disabled={saving}
-                        >
-                          Edit
-                        </button>
+                        {canManageAccount(user) && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              onClick={() => handleEdit(user)}
+                              disabled={saving}
+                            >
+                              Edit
+                            </button>
 
-                        <button
-                          type="button"
-                          className="btn btn-danger"
-                          onClick={() => handleDelete(user)}
-                          disabled={saving}
-                        >
-                          Delete
-                        </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger"
+                              onClick={() => handleDelete(user)}
+                              disabled={saving || !canDeleteAccount(user)}
+                              title={
+                                !canDeleteAccount(user)
+                                  ? "You cannot delete your own account"
+                                  : undefined
+                              }
+                            >
+                              Delete
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

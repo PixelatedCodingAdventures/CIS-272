@@ -1,3 +1,5 @@
+const pool = require("../db");
+
 const ROLES = Object.freeze({
   BORROWER: "borrower",
   LAB_STAFF: "lab_staff",
@@ -6,19 +8,38 @@ const ROLES = Object.freeze({
 
 const VALID_ROLES = Object.values(ROLES);
 
-function authenticate(req, res, next) {
+async function authenticate(req, res, next) {
   const session = req.session;
   if (!session || !Number.isInteger(session.userId) || session.userId <= 0) {
     return res.status(401).json({ error: "Authentication required" });
   }
 
-  const { userId: id, role } = session;
-  if (!VALID_ROLES.includes(role)) {
-    return res.status(403).json({ error: "Unrecognized role" });
-  }
+  try {
+    const [rows] = await pool.execute(
+      "SELECT role, is_active FROM users WHERE id = ?",
+      [session.userId],
+    );
+    const user = rows[0];
+    if (!user || !user.is_active) {
+      return session.destroy((error) => {
+        if (error) {
+          console.error("Failed to revoke session:", error);
+          return res.status(500).json({ error: "Failed to revoke session" });
+        }
+        res.clearCookie("equipment.sid", { path: "/" });
+        return res.status(401).json({ error: "Authentication required" });
+      });
+    }
+    if (!VALID_ROLES.includes(user.role)) {
+      return res.status(403).json({ error: "Unrecognized role" });
+    }
 
-  req.user = { id, role };
-  next();
+    req.user = { id: session.userId, role: user.role };
+    return next();
+  } catch (error) {
+    console.error("Failed to authenticate session:", error);
+    return res.status(500).json({ error: "Failed to authenticate session" });
+  }
 }
 
 function requireRole(...allowed) {
