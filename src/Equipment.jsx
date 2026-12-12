@@ -785,7 +785,7 @@ export default function Equipment() {
   // Return to inventory
   function handleBack() {
     clearFeedback();
-    navigate("/equipment");
+    navigate("/view-equipment");
   }
 
   // Reset search and filters

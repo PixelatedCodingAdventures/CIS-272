@@ -697,7 +697,7 @@ export default function Users() {
 
   function handleBack() {
     clearFeedback();
-    navigate("/users");
+    navigate("/view-users");
   }
 
   function handleClearFilters() {
