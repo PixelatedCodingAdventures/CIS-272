@@ -30,19 +30,23 @@ AI supported the team's development process rather than replacing individual res
 
 ### Cristian Phillips
 
-Individual AI usage disclosure was not submitted.
+- **AI Tools:** ChatGPT.
+- **Purpose:** Troubleshooting errors, debugging, improving code organization, implementing features, and understanding unfamiliar concepts.
+- **Examples:**
+  - React components and Express routes.
+  - Database queries and server deployment.
+- **Verification:** Generated code was reviewed, modified, and tested to ensure it met project requirements.
+- **Challenges:**
+- **Estimated AI Usage:** Approximately 50% of his code submissions.
 
 ### Rolin Olvera
 
-### Rolin – Google Gemini
-
-Rolin used Google Gemini occasionally to troubleshoot coding issues
-when he encountered difficulties during development. He consulted
-Gemini for potential solutions and tested the suggested code within
-the application.
-
-He estimates that approximately 10% of his own code contributions
-were AI-assisted.
+- **AI Tools:** Google Gemini.
+- **Purpose:** Troubleshooting coding issues and identifying potential solutions when encountering difficulties.
+- **Examples:**
+- **Verification:** Tried suggested code to resolve coding issues.
+- **Challenges:**
+- **Estimated AI Usage:** Approximately 10% of his code contributions.
 
 ## Responsible AI Usage
 
