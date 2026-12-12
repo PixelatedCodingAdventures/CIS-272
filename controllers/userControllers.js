@@ -160,6 +160,20 @@ async function deleteUser(req, res) {
   try {
     const { id } = req.params;
 
+    if (
+      !/^\d+$/.test(id) ||
+      !Number.isSafeInteger(Number(id)) ||
+      Number(id) <= 0
+    ) {
+      return res.status(400).json({ error: "Invalid user ID" });
+    }
+
+    if (Number(id) === req.user.id) {
+      return res
+        .status(403)
+        .json({ error: "You cannot delete your own account" });
+    }
+
     const [result] = await pool.execute(
       `DELETE FROM users WHERE id = ?${req.user.role === ROLES.LAB_STAFF ? " AND role = 'borrower'" : ""}`,
       [id],

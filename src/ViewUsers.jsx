@@ -209,7 +209,14 @@ const ViewUsers = () => {
 
                     <button
                       onClick={() => handleDelete(user.id)}
-                      disabled={saving}
+                      disabled={
+                        saving || String(currentUser?.id) === String(user.id)
+                      }
+                      title={
+                        String(currentUser?.id) === String(user.id)
+                          ? "You cannot delete your own account"
+                          : undefined
+                      }
                       style={{
                         backgroundColor: "red",
                         color: "white",

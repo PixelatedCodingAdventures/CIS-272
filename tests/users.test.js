@@ -307,11 +307,52 @@ describe("User Management CRUD Tests", () => {
     expect(user).toBeUndefined();
   });
 
+  test("DELETE /users/:id - Reject deleting the signed-in account", async () => {
+    const response = await agent.delete("/users/01");
+
+    expect(response.statusCode).toBe(403);
+    expect(response.body.error).toBe("You cannot delete your own account");
+    expect(mockUsers.some((user) => user.id === 1)).toBe(true);
+    expect((await agent.get("/users")).statusCode).toBe(200);
+  });
+
+  test.each(["1junk", "1.0", "1e0", "-1", "0", "9007199254740992"])(
+    "DELETE /users/:id - Reject invalid ID %s",
+    async (id) => {
+      const response = await agent.delete(`/users/${id}`);
+
+      expect(response.statusCode).toBe(400);
+      expect(response.body.error).toBe("Invalid user ID");
+      expect(mockUsers.some((user) => user.id === 1)).toBe(true);
+    },
+  );
+
   test("DELETE /users/:id - User not found", async () => {
     const response = await agent.delete(`/users/${userId}`);
 
     expect(response.statusCode).toBe(404);
     expect(response.body.error).toBe("User not found");
+  });
+
+  test("deleting another signed-in user revokes their session", async () => {
+    const created = await agent.post("/users").send({
+      name: "Signed-in Borrower",
+      email: "signed-in-borrower@example.com",
+      password: "password",
+      role: "borrower",
+    });
+    expect(created.statusCode).toBe(201);
+
+    const borrower = request.agent(app);
+    const login = await borrower.post("/login").send({
+      email: "signed-in-borrower@example.com",
+      password: "password",
+    });
+    expect(login.statusCode).toBe(200);
+    expect(
+      (await agent.delete(`/users/${created.body.userId}`)).statusCode,
+    ).toBe(200);
+    expect((await borrower.get("/loans/my")).statusCode).toBe(401);
   });
 
   test("only leads can manage staff accounts, while staff can manage borrowers", async () => {

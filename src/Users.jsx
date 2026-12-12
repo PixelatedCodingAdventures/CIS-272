@@ -411,7 +411,15 @@ function UserLoanHistory({ userId }) {
 }
 
 // Individual user details
-function UserDetails({ user, onBack, onEdit, onDelete, saving, canManage }) {
+function UserDetails({
+  user,
+  onBack,
+  onEdit,
+  onDelete,
+  saving,
+  canManage,
+  canDelete,
+}) {
   return (
     <>
       <button
@@ -469,7 +477,10 @@ function UserDetails({ user, onBack, onEdit, onDelete, saving, canManage }) {
               type="button"
               className="btn btn-danger"
               onClick={() => onDelete(user)}
-              disabled={saving}
+              disabled={saving || !canDelete}
+              title={
+                !canDelete ? "You cannot delete your own account" : undefined
+              }
             >
               Delete User
             </button>
@@ -488,6 +499,7 @@ export default function Users() {
   const { userId } = useParams();
 
   const [role, setRole] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [users, setUsers] = useState([]);
 
   const [search, setSearch] = useState("");
@@ -507,6 +519,8 @@ export default function Users() {
   const canManageUsers = ["lab_staff", "department_lead"].includes(role);
   const canAssignStaff = role === "department_lead";
   const canManageAccount = (user) => canAssignStaff || user.role === "borrower";
+  const canDeleteAccount = (user) =>
+    currentUserId != null && String(user.id) !== String(currentUserId);
 
   // Load session and users
   useEffect(() => {
@@ -529,6 +543,7 @@ export default function Users() {
 
         if (!cancelled) {
           setRole(userRole);
+          setCurrentUserId(session.user?.id);
           setUsers(data);
         }
       } catch (error) {
@@ -794,6 +809,7 @@ export default function Users() {
             onDelete={handleDelete}
             saving={saving}
             canManage={canManageAccount(selectedUser)}
+            canDelete={canDeleteAccount(selectedUser)}
           />
         ) : (
           <>
@@ -951,7 +967,12 @@ export default function Users() {
                               type="button"
                               className="btn btn-danger"
                               onClick={() => handleDelete(user)}
-                              disabled={saving}
+                              disabled={saving || !canDeleteAccount(user)}
+                              title={
+                                !canDeleteAccount(user)
+                                  ? "You cannot delete your own account"
+                                  : undefined
+                              }
                             >
                               Delete
                             </button>

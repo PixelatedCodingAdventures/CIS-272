@@ -66,7 +66,8 @@ Stores application users and their assigned roles.
 
 Lab staff can manage borrower accounts. Only department leads can create,
 edit, or delete staff accounts or assign staff roles. Account status and role
-are checked on each authenticated API request.
+are checked on each authenticated API request. Users cannot delete their own
+accounts.
 
 ## Equipment Table
 
