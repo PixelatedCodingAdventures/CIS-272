@@ -131,6 +131,29 @@ The frontend is initialized through `src/main.jsx`, which creates the React root
 
 `src/App.jsx` manages client-side routing and access to application functionality.
 
+### Application Layout and Navigation
+
+The application uses a shared header and footer to provide
+consistent navigation and application layout.
+
+Navigation options are determined by the authenticated user's
+role. Administrative functionality is organized into consolidated
+Dashboard, Equipment, Loans, and Users interfaces.
+
+Borrowers have access to equipment browsing and personal
+loan information.
+
+### Consolidated Management Interfaces
+
+The Equipment and Users components consolidate record listing,
+searching, filtering, creation, editing, and detail views.
+
+Individual detail pages provide record information and
+associated loan history according to user permissions.
+
+The consolidated interfaces reuse shared styling, status badges,
+tables, forms, feedback components, and confirmation dialogs.
+
 ### API Communication
 
 The shared `src/api.js` utility handles communication between React and Express.
@@ -509,8 +532,8 @@ Docker provides a consistent local backend and database environment.
 
 ```mermaid
 flowchart LR
-    A[Browser] --> B[Vite Frontend - Port 5173]
-    B --> C[Express Container - Port 3000]
+    A[Browser] --> B[Vite React Frontend]
+    A -->|HTTP API Requests| C[Express Container - Port 3000]
     C --> D[MySQL Container - Port 3306]
     D --> E[(mysql_data Volume)]
 ```
