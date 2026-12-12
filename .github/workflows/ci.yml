@@ -42,6 +42,7 @@ jobs:
       DB_USER: testuser
       DB_PASSWORD: testpassword
       DB_NAME: equipment_checkout
+      SESSION_SECRET: ci-test-session-secret
 
     steps:
       - name: Checkout repository

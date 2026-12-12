@@ -2,7 +2,21 @@ require("dotenv").config();
 
 const fs = require("fs");
 const path = require("path");
-const pool = require("./db");
+const mysql = require("mysql2/promise");
+
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT || 3306,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 1,
+  queueLimit: 0,
+  dateStrings: true,
+  // Required for executing SQL migration files.
+  multipleStatements: true,
+});
 
 async function migrate() {
   try {

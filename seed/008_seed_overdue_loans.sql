@@ -1,8 +1,6 @@
 -- Create two overdue equipment loans.
 -- Uses an existing borrower with the role 'borrower'.
 
-START TRANSACTION;
-
 -- Find an existing borrower.
 SET @borrower_id = (
     SELECT id
@@ -49,5 +47,3 @@ VALUES
 UPDATE equipment
 SET status = 'checked_out'
 WHERE id IN (@equipment1, @equipment2);
-
-COMMIT;

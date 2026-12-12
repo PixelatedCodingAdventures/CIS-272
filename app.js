@@ -7,6 +7,12 @@ const bcrypt = require("bcrypt");
 const session = require("express-session");
 const SQLiteStore = require("connect-sqlite3")(session);
 
+const sessionSecret = process.env.SESSION_SECRET;
+
+if (!sessionSecret?.trim()) {
+  throw new Error("SESSION_SECRET environment variable must be set");
+}
+
 const app = express();
 
 // Allow requests from your React frontend
@@ -38,7 +44,7 @@ app.use(
 
     name: "equipment.sid",
 
-    secret: process.env.SESSION_SECRET || "my-secret-ec",
+    secret: sessionSecret,
 
     resave: false,
 

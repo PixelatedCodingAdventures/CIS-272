@@ -31,6 +31,7 @@ services:
       DB_USER: testuser
       DB_PASSWORD: testpassword
       DB_NAME: equipment_checkout
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set}
     depends_on:
       db:
         condition: service_healthy
@@ -47,6 +48,7 @@ services:
       DB_USER: testuser
       DB_PASSWORD: testpassword
       DB_NAME: equipment_checkout
+      SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set}
     depends_on:
       db:
         condition: service_healthy

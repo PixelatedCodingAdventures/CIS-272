@@ -21,4 +21,26 @@ describe("Skeleton application", () => {
   afterAll(async () => {
     await pool.end();
   });
+
+  test("Application refuses to start without SESSION_SECRET", () => {
+    const originalSecret = process.env.SESSION_SECRET;
+
+    try {
+      delete process.env.SESSION_SECRET;
+
+      jest.isolateModules(() => {
+        expect(() => require("../app")).toThrow(
+          "SESSION_SECRET environment variable must be set",
+        );
+      });
+    } finally {
+      process.env.SESSION_SECRET = originalSecret;
+    }
+  });
+
+  test("Application database pool rejects multiple SQL statements", async () => {
+    await expect(pool.query("SELECT 1; SELECT 2")).rejects.toMatchObject({
+      code: "ER_PARSE_ERROR",
+    });
+  });
 });
