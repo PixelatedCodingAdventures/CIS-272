@@ -28,11 +28,11 @@ export default function Header() {
       setUser(null);
 
       // Redirect to login page
-      navigate("/login")
+      navigate("/login");
     } catch (error) {
       console.error(error.message);
     }
-  }; 
+  };
 
   function displayRole() {
     const role = user?.role || null;
@@ -66,11 +66,11 @@ export default function Header() {
 
   const noRolePaths = [{ label: "Login", href: "/login" }];
 
-   useEffect(() => {
-  if (user?.role === "lab_staff" || user?.role ===  "department_lead") {
-    handleLoanNotification();
-    
-  }})
+  useEffect(() => {
+    if (user?.role === "lab_staff" || user?.role === "department_lead") {
+      handleLoanNotification();
+    }
+  });
   return (
     <>
       {/* Admin/Lab Staff Header */}
@@ -98,22 +98,22 @@ export default function Header() {
                 return (
                   <>
                     <NavLink
-      key={path.href}
-      className="nav-item"
-      to={path.href}
-      aria-current={isActive ? "page" : undefined}
-    >
-      {path.label}
+                      key={path.href}
+                      className="nav-item"
+                      to={path.href}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {path.label}
 
-      {path.label === "Loans" && matchCount > 0 && (
-        <span
-          className="nav__count"
-          aria-label={`${matchCount} overdue`}
-        >
-          {matchCount > 99 ? "99+" : matchCount}
-        </span>
-      )}
-    </NavLink>
+                      {path.label === "Loans" && matchCount > 0 && (
+                        <span
+                          className="nav__count"
+                          aria-label={`${matchCount} overdue`}
+                        >
+                          {matchCount > 99 ? "99+" : matchCount}
+                        </span>
+                      )}
+                    </NavLink>
                   </>
                 );
               })}
@@ -181,14 +181,14 @@ export default function Header() {
                 const isActive = currentPath === path.href;
                 return (
                   <Fragment key={path.href}>
-                  <NavLink
-                    className="nav-item"
-                    key={path.href}
-                    to={path.href}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    {path.label}
-                  </NavLink>
+                    <NavLink
+                      className="nav-item"
+                      key={path.href}
+                      to={path.href}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      {path.label}
+                    </NavLink>
                   </Fragment>
                 );
               })}

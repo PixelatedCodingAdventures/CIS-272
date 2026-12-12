@@ -90,7 +90,7 @@ export default function App() {
 
         <Route path="/login" element={<Login />} />
 
-        <Route path="/about" element={<About />}/>
+        <Route path="/about" element={<About />} />
 
         {/* Authenticated user routes */}
 
