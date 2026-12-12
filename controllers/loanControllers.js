@@ -74,9 +74,9 @@ exports.checkoutEquipment = async (req, res) => {
       });
     }
 
-    // Verify borrower exists.
+    // Lock the borrower while verifying eligibility for checkout.
     const [userRows] = await connection.execute(
-      "SELECT * FROM users WHERE id = ?",
+      "SELECT * FROM users WHERE id = ? FOR UPDATE",
       [borrower_id],
     );
 
@@ -85,6 +85,14 @@ exports.checkoutEquipment = async (req, res) => {
       transactionStarted = false;
       return res.status(404).json({
         error: "Borrower not found.",
+      });
+    }
+
+    if (userRows[0].role !== "borrower" || !userRows[0].is_active) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(409).json({
+        error: "Only active borrowers can receive equipment.",
       });
     }
 
@@ -129,14 +137,8 @@ exports.checkoutEquipment = async (req, res) => {
   }
 };
 
-/**
- * Retrieve all active equipment loans for authorized staff.
- * A loan remains active until its return_date is recorded.
- */
-exports.getActiveLoans = async (req, res) => {
+async function getLoans(res, activeOnly) {
   try {
-    // Retrieve active loans along with equipment and borrower details.
-    // Only loans without a return date are eligible for check-in.
     const [loans] = await pool.query(
       `SELECT
          l.id,
@@ -144,17 +146,26 @@ exports.getActiveLoans = async (req, res) => {
          l.equipment_id,
          l.checkout_date,
          l.due_date,
+         l.return_date,
          e.name AS equipment_name,
          e.asset_tag,
-         u.name AS borrower_name
+         u.name AS borrower_name,
+         u.email AS borrower_email,
+         (l.return_date IS NULL AND l.due_date < CURDATE()) AS is_overdue,
+         (l.return_date IS NULL AND l.due_date >= CURDATE() AND
+          l.due_date <= DATE_ADD(CURDATE(), INTERVAL (6 - WEEKDAY(CURDATE())) DAY)) AS due_this_week,
+         CASE
+           WHEN l.return_date IS NOT NULL THEN 'returned'
+           WHEN l.due_date < CURDATE() THEN 'overdue'
+           ELSE 'active'
+         END AS status
        FROM loans AS l
        INNER JOIN equipment AS e ON l.equipment_id = e.id
        INNER JOIN users AS u ON l.borrower_id = u.id
-       WHERE l.return_date IS NULL
+       ${activeOnly ? "WHERE l.return_date IS NULL" : ""}
        ORDER BY l.checkout_date ASC`,
     );
 
-    // Return the active loans, including an empty list if none exist.
     return res.status(200).json(loans);
   } catch (error) {
     console.error(error);
@@ -162,6 +173,38 @@ exports.getActiveLoans = async (req, res) => {
     return res.status(500).json({
       error: "An internal server error occurred.",
     });
+  }
+}
+
+exports.getActiveLoans = async (req, res) => getLoans(res, true);
+
+exports.getAllLoans = async (req, res) => getLoans(res, false);
+
+exports.getCheckoutOptions = async (req, res) => {
+  try {
+    const [[equipment], [borrowers], [dates]] = await Promise.all([
+      pool.query(
+        "SELECT id, name, asset_tag FROM equipment WHERE status = 'available' ORDER BY name, asset_tag",
+      ),
+      pool.query(
+        "SELECT id, name, email FROM users WHERE role = 'borrower' AND is_active = 1 ORDER BY name, email",
+      ),
+      pool.query(
+        "SELECT CURDATE() AS today, DATE_ADD(CURDATE(), INTERVAL 14 DAY) AS default_due_date",
+      ),
+    ]);
+
+    return res.json({
+      equipment,
+      borrowers,
+      today: dates[0].today,
+      default_due_date: dates[0].default_due_date,
+    });
+  } catch (error) {
+    console.error(error);
+    return res
+      .status(500)
+      .json({ error: "An internal server error occurred." });
   }
 };
 

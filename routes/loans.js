@@ -6,6 +6,8 @@ const { ROLES, requireRole } = require("../middleware/auth");
 const {
   getMyLoans,
   getActiveLoans,
+  getAllLoans,
+  getCheckoutOptions,
   getOverdueLoans,
   getBorrowerActiveLoans,
   getBorrowerLoanHistory,
@@ -15,6 +17,18 @@ const {
 
 // Retrieve the authenticated borrower's active loans.
 router.get("/my", requireRole(ROLES.BORROWER), getMyLoans);
+
+router.get(
+  "/",
+  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
+  getAllLoans,
+);
+
+router.get(
+  "/checkout-options",
+  requireRole(ROLES.LAB_STAFF, ROLES.DEPARTMENT_LEAD),
+  getCheckoutOptions,
+);
 
 // Retrieve all active equipment loans.
 router.get(

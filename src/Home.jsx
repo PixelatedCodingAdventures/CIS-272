@@ -1,8 +1,19 @@
 import React from "react";
 import { useUser } from "./context/UserContext";
+import Dashboard from "./Dashboard";
+import { LoadingState } from "./components/Feedback";
 
 const Home = () => {
-  const { user } = useUser();
+  const { user, loading } = useUser();
+
+  if (loading) {
+    return <LoadingState>Checking session...</LoadingState>;
+  }
+
+  if (["lab_staff", "department_lead"].includes(user?.role)) {
+    return <Dashboard user={user} />;
+  }
+
   return (
     <div>
       <header>

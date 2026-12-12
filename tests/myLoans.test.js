@@ -10,21 +10,19 @@ const request = require("supertest");
 const app = require("../app");
 const pool = require("../db");
 
+let currentUser;
+let loans = [];
+
 async function asBorrower(id) {
   const agent = request.agent(app);
-  pool.execute.mockResolvedValue([
-    [
-      {
-        id,
-        name: "Test Borrower",
-        email: "borrower@example.com",
-        password_hash: "hash",
-        role: "borrower",
-        is_active: 1,
-      },
-    ],
-    [],
-  ]);
+  currentUser = {
+    id,
+    name: "Test Borrower",
+    email: "borrower@example.com",
+    password_hash: "hash",
+    role: "borrower",
+    is_active: 1,
+  };
   const login = await agent.post("/login").send({
     email: "borrower@example.com",
     password: "password",
@@ -37,10 +35,21 @@ describe("GET /loans/my", () => {
   beforeEach(() => {
     pool.query.mockReset();
     pool.execute.mockReset();
+    loans = [];
+    currentUser = null;
+    pool.execute.mockImplementation(async (sql) => {
+      if (sql.includes("FROM users") && sql.includes("WHERE email = ?")) {
+        return [[currentUser], []];
+      }
+      if (sql === "SELECT role, is_active FROM users WHERE id = ?") {
+        return [[currentUser], []];
+      }
+      return [loans, []];
+    });
   });
 
   test("returns item name, dates and status for the borrower's loans", async () => {
-    const loans = [
+    loans = [
       {
         item_name: "Laptop",
         checkout_date: "2026-10-01",
@@ -49,7 +58,6 @@ describe("GET /loans/my", () => {
       },
     ];
     const borrower = await asBorrower(7);
-    pool.execute.mockResolvedValue([loans, []]);
     const res = await borrower.get("/loans/my");
 
     expect(res.statusCode).toBe(200);
@@ -58,8 +66,6 @@ describe("GET /loans/my", () => {
 
   test("only queries the caller's own loans and excludes returned by default", async () => {
     const borrower = await asBorrower(7);
-    pool.execute.mockResolvedValue([[], []]);
-
     await borrower.get("/loans/my");
 
     const [sql, params] = pool.execute.mock.calls.find(([sql]) =>
@@ -77,7 +83,6 @@ describe("GET /loans/my", () => {
 
   test("shows the empty message when there are no active loans", async () => {
     const borrower = await asBorrower(7);
-    pool.execute.mockResolvedValue([[], []]);
     const res = await borrower.get("/loans/my");
 
     expect(res.body).toEqual({
@@ -88,19 +93,14 @@ describe("GET /loans/my", () => {
 
   test("non-borrowers are rejected", async () => {
     const agent = request.agent(app);
-    pool.execute.mockResolvedValue([
-      [
-        {
-          id: 2,
-          name: "Test Staff",
-          email: "staff@example.com",
-          password_hash: "hash",
-          role: "lab_staff",
-          is_active: 1,
-        },
-      ],
-      [],
-    ]);
+    currentUser = {
+      id: 2,
+      name: "Test Staff",
+      email: "staff@example.com",
+      password_hash: "hash",
+      role: "lab_staff",
+      is_active: 1,
+    };
     await agent.post("/login").send({
       email: "staff@example.com",
       password: "password",
