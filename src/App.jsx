@@ -1,4 +1,12 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  matchPath,
+  useLocation,
+} from "react-router-dom";
 
 import { useUser } from "./context/UserContext";
 
@@ -23,6 +31,35 @@ import Footer from "./Footer";
 import Header from "./Header";
 
 import "./App.css";
+
+const pageTitles = [
+  ["/", "Home"],
+  ["/login", "Login"],
+  ["/view-equipment", "Manage Equipment"],
+  ["/view-users", "Manage Users"],
+  ["/users/:userId", "User Details"],
+  ["/equipment/:equipmentId", "Equipment Details"],
+  ["/logout", "Logout"],
+  ["/add-user", "Create User"],
+  ["/user-history", "User History"],
+  ["/active-user-loans", "Active User Loans"],
+  ["/view-loans", "Loans"],
+  ["/checkout-equipment", "New Checkout"],
+  ["/my-loans", "My Loans"],
+];
+
+function PageTitle() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    const title =
+      pageTitles.find(([path]) => matchPath(path, pathname))?.[1] ??
+      "Page Not Found";
+    document.title = `${title} | Equipment Checkout`;
+  }, [pathname]);
+
+  return null;
+}
 
 // Protect routes that require login.
 function ProtectedRoute({ children }) {
@@ -80,6 +117,7 @@ function BorrowerRoute({ children }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <PageTitle />
       <Header />
 
       {/* Route Switchboard */}
