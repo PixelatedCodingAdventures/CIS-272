@@ -34,7 +34,15 @@ Individual AI usage disclosure was not submitted.
 
 ### Rolin Olvera
 
-Individual AI usage disclosure was not submitted.
+### Rolin – Google Gemini
+
+Rolin used Google Gemini occasionally to troubleshoot coding issues
+when he encountered difficulties during development. He consulted
+Gemini for potential solutions and tested the suggested code within
+the application.
+
+He estimates that approximately 10% of his own code contributions
+were AI-assisted.
 
 ## Responsible AI Usage
 
