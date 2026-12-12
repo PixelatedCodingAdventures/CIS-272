@@ -36,8 +36,8 @@ import "./App.css";
 const pageTitles = [
   ["/", "Home"],
   ["/login", "Login"],
-  ["/view-equipment", "Manage Equipment"],
-  ["/view-users", "Manage Users"],
+  ["/equipment", "Manage Equipment"],
+  ["/users", "Manage Users"],
   ["/users/:userId", "User Details"],
   ["/equipment/:equipmentId", "Equipment Details"],
   ["/logout", "Logout"],
