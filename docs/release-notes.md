@@ -212,11 +212,41 @@ Sprint 5 introduced a shared UI design system to improve consistency and usabili
 - Improved responsive presentation.
 - Improved loading, error, and empty-state presentation.
 
-### Remaining UI Integration
+### Application Navigation
 
-Final navigation, dashboard, equipment, loan, and user interface improvements will be documented after their respective pull requests are merged and verified.
+- Added a shared application header and footer.
+- Added role-specific navigation.
+- Added active navigation indicators.
+- Added overdue loan notifications.
+- Consolidated account controls into a user dropdown.
 
-Additional implementation information is available in the [UI Design System](ui-design-system.md).
+### Administrative Dashboard
+
+- Added a centralized overview of equipment and loan activity.
+- Improved visibility of outstanding and overdue loans.
+
+### Equipment Management
+
+- Consolidated equipment management into a unified interface.
+- Added equipment searching and status filtering.
+- Added individual equipment detail views.
+- Integrated equipment loan history.
+- Standardized equipment forms and confirmation dialogs.
+
+### Loan Management
+
+- Consolidated Active, Overdue, and All loan views.
+- Added searchable equipment and borrower selectors.
+- Added an automatically populated checkout return date.
+- Improved checkout and check-in workflows.
+
+### User Management
+
+- Consolidated user management into a unified interface.
+- Added user searching and filtering.
+- Added individual user detail views.
+- Integrated borrower loan history.
+- Standardized user management forms and actions.
 
 ## 6. Bug Fixes
 
@@ -295,7 +325,7 @@ Potential improvements for future releases include:
 - Email notifications.
 - Equipment reservation functionality.
 - Barcode or QR code scanning.
-- Expanded inventory search and filtering.
+- Advanced inventory search and filtering capabilities.
 - Advanced reporting and analytics.
 - More granular administrative permissions.
 - Borrower self-service functionality.
