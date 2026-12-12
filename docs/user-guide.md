@@ -16,24 +16,25 @@ The application is designed for three user roles: Borrower, Lab Staff, and Depar
 | View personal loans        | Yes      | No        | No              |
 | Add equipment              | No       | Yes       | Yes             |
 | Edit equipment             | No       | Yes       | Yes             |
-| Delete equipment           | No       | Yes       | Yes             |
+| Delete eligible equipment  | No       | Yes       | Yes             |
 | Check out equipment        | No       | Yes       | Yes             |
 | Check in equipment         | No       | Yes       | Yes             |
 | View overdue loans         | No       | Yes       | Yes             |
 | View equipment history     | No       | Yes       | Yes             |
-| Create users               | No       | Yes       | Yes             |
-| Edit users                 | No       | Yes       | Yes             |
-| Delete users               | No       | Yes       | Yes             |
+| Manage borrower accounts   | No       | Yes       | Yes             |
+| Manage staff accounts      | No       | No        | Yes             |
+| Assign staff roles         | No       | No        | Yes             |
 | View borrower loan history | No       | Yes       | Yes             |
-| View active borrower loans | No       | Yes       | Yes             |
 
-Lab Staff and Department Lead currently share the same administrative permissions.
-
-Access to restricted functionality is enforced by both frontend route protection and backend authorization.
+Lab Staff can manage borrower accounts. Only Department Leads
+can create, edit, or delete staff accounts or assign staff roles.
+Users cannot delete their own accounts.
 
 ## 3. Getting Started
 
 ### Logging In
+
+![Application Login](screenshots/25-login.png)
 
 1. Open the Equipment Checkout application.
 2. Select Login.
@@ -59,6 +60,8 @@ Borrowers can view equipment inventory and monitor their own active loans.
 
 ### Viewing Equipment
 
+![Equipment Inventory](screenshots/05-equipment-list.png)
+
 Open the equipment inventory to review:
 
 - Equipment name.
@@ -71,6 +74,8 @@ Open the equipment inventory to review:
 Contact a staff member to borrow or return equipment.
 
 ### Viewing My Loans
+
+![Borrower My Loans](screenshots/24-my-loans.png)
 
 1. Open My Loans.
 2. Review your currently borrowed equipment.
@@ -172,6 +177,8 @@ Consider marking equipment as Retired instead of deleting it.
 
 ### 6.1 Checking Out Equipment
 
+![Equipment Checkout](screenshots/14-default-return-date.png)
+
 1. Open Loans from the navigation menu.
 2. Select New Checkout.
 3. Search for and select available equipment.
@@ -190,6 +197,8 @@ Before completing the checkout:
 An equipment item cannot have multiple active loans simultaneously.
 
 ### 6.2 Checking In Equipment
+
+![Equipment Check-In](screenshots/26-check-in.png)
 
 1. Open the active equipment loans.
 2. Locate the equipment being returned.
@@ -240,6 +249,11 @@ Use the available loan actions to process equipment returns
 and review loan information.
 
 ## 7. User Management
+
+![User Management](screenshots/10-users-list.png)
+
+Lab Staff can manage borrower accounts. Staff account management
+and staff role assignments require Department Lead permissions.
 
 ### 7.1 Creating a User
 
@@ -294,6 +308,8 @@ Deactivation allows staff to mark an account as inactive without permanently rem
 Users referenced by existing loan records may be protected from deletion to preserve historical data.
 
 Consider deactivating accounts instead of deleting them when historical records must be maintained.
+
+Users cannot delete their own accounts.
 
 ### Viewing Users
 
