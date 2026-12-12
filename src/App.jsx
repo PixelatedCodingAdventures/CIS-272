@@ -47,7 +47,7 @@ const pageTitles = [
   ["/view-loans", "Loans"],
   ["/checkout-equipment", "New Checkout"],
   ["/my-loans", "My Loans"],
-  ["/about", "About"]
+  ["/about", "About"],
 ];
 
 function PageTitle() {
