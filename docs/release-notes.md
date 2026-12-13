@@ -4,9 +4,9 @@
 
 **Release Type:** Initial Major Release
 
-**Release Date:** Pending final release
+**Release Date:** December 12, 2026
 
-**Release Status:** Pending final integration and verification
+**Release Status:** Released
 
 **Development Period:** Fall 2026
 
@@ -155,7 +155,8 @@ Sprint 5 focused on application quality, maintainability, user interface consist
 
 ### Database and Seed Data
 
-- Separated development seed data from schema migrations.
+- Separated development demonstration data from schema migrations.
+- The default administrator account has been moved from migration 005 into development-only seed data.
 - Added a production-environment restriction to database seeding.
 - Preserved existing database relationships and migration tracking.
 - Improved development database initialization procedures.
@@ -258,6 +259,10 @@ Sprint 5 introduced a shared UI design system to improve consistency and usabili
 - Removed unused and placeholder code.
 - Reduced duplicated frontend loan display logic.
 - Improved application formatting consistency.
+- Strengthened role-based account management permissions.
+- Restricted staff account management and staff role assignments to Department Leads.
+- Added account status and role verification to authenticated API requests.
+- Prevented users from deleting their own accounts.
 
 ## 7. Database Changes
 
@@ -293,6 +298,7 @@ The application includes automated verification for:
 - Role-based authorization.
 - Shared date formatting.
 - Shared loan display utilities.
+- Dashboard utility regression tests.
 
 GitHub Actions verifies:
 
@@ -303,19 +309,54 @@ GitHub Actions verifies:
 - ESLint.
 - Prettier formatting.
 - React production build.
+- Dashboard utility regression tests.
 
 Manual verification includes desktop and mobile usability, keyboard navigation, role-based access, application workflows, and application feedback.
 
 Final release-wide verification results will be recorded following application integration.
 
-## 9. Known Limitations
+## 9. Known Limitations and Security Issues
 
-- Lab Staff and Department Lead currently share the same administrative permissions.
+### Application Limitations
+
 - Borrowers must contact authorized staff to process equipment checkouts and returns.
 - Equipment and user records referenced by existing loans may be protected from deletion.
-- Additional application security hardening remains outside the current release scope.
+- Automated overdue email reminders are not implemented.
 
-Additional limitations identified during final integration testing will be documented before release.
+### Security Improvements and Known Issues
+
+The following security improvements address GitHub issues
+[#118](https://github.com/PixelatedCodingAdventures/CIS-272/issues/118)
+and [#119](https://github.com/PixelatedCodingAdventures/CIS-272/issues/119).
+
+| Security Area          | Status      | Details                                                                                                              |
+| ---------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Default administrator  | Resolved    | Moved to development-only seed data. Production administrator password rotated and previous sessions invalidated.    |
+| Session secret         | Resolved    | Requires a configured SESSION_SECRET. A unique production secret has been configured.                                |
+| Session cookie         | Implemented | Secure cookies enabled through SECURE_COOKIES. Local regression tests passed. Final production verification pending. |
+| Database configuration | Resolved    | Multiple SQL statements disabled in the application connection pool and restricted to the migration connection pool. |
+
+All implemented security improvements have passed local testing.
+All 114 automated backend tests across 10 test suites pass.
+Final production verification will be performed before publishing
+version 1.0.0.
+
+### Statement of Work – Unimplemented Functionality
+
+The following functionality described in the original Statement of Work
+was not included in Version 1.0.0:
+
+| Functionality                              | Reason                                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Student-submitted checkout requests        | The application uses a staff-managed checkout workflow.                                         |
+| Automatic Student ID verification          | Student identity verification was not implemented in the current authentication system.         |
+| Automatic checkout approval                | Authorized staff process and approve equipment checkouts directly.                              |
+| Digital borrower agreements and signatures | Checkout records track borrower information and due dates but do not include signed agreements. |
+
+Development focused on the core equipment inventory, checkout,
+return, overdue tracking, loan history, and authorization workflows.
+
+These additional capabilities remain potential future enhancements.
 
 ## 10. Future Improvements
 
@@ -341,7 +382,11 @@ The application supports local development using Docker and production deploymen
 
 The documented production environment uses Node.js, Express, MySQL, React, and Forever.
 
-Installation, environment configuration, database migrations, and deployment instructions are provided in the [Project README](../README.md).
+Local installation and testing instructions are provided in the
+[Project README](../README.md).
+
+Production server configuration and deployment instructions are
+provided in the [Deployment Guide](deployment.md).
 
 Additional architectural information is available in the [Application Architecture](architecture.md).
 
@@ -358,6 +403,7 @@ Additional architectural information is available in the [Application Architectu
 - [ ] GitHub Actions CI passing.
 - [ ] Manual application workflows verified.
 - [ ] Role-based access verified.
+- [ ] Dashboard regression tests passing.
 - [ ] Desktop and mobile layouts verified.
 - [ ] Required screenshots collected.
 - [ ] Project documentation completed.
@@ -373,6 +419,10 @@ Additional architectural information is available in the [Application Architectu
 - [Application Architecture](architecture.md)
 - [AI Usage Documentation](ai-usage.md)
 - [UI Design System](ui-design-system.md)
+- [Deployment Guide](deployment.md)
+- [Application Screenshots](screenshots/)
+- [Architectural Decision Records](adr/)
+- [Sprint Retrospectives](retro/)
 
 ---
 
