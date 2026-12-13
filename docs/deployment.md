@@ -83,17 +83,18 @@ npm ci
 
 Configure the production environment using `.env.example` as a reference.
 
-| Variable        | Purpose                 |
-| --------------- | ----------------------- |
-| WEB_SERVER_PORT | Express server port     |
-| DB_HOST         | Database hostname       |
-| DB_PORT         | Database port           |
-| DB_USER         | Database username       |
-| DB_PASSWORD     | Database password       |
-| DB_NAME         | Database name           |
-| SESSION_SECRET  | Session signing secret  |
-| NODE_ENV        | Set to production       |
-| VITE_API_URL    | Production API base URL |
+| Variable        | Purpose                   |
+| --------------- | ------------------------- |
+| WEB_SERVER_PORT | Express server port       |
+| DB_HOST         | Database hostname         |
+| DB_PORT         | Database port             |
+| DB_USER         | Database username         |
+| DB_PASSWORD     | Database password         |
+| DB_NAME         | Database name             |
+| SESSION_SECRET  | Session signing secret    |
+| SECURE_COOKIES  | Set to true in production |
+| NODE_ENV        | Set to production         |
+| VITE_API_URL    | Production API base URL   |
 
 Use a strong, unique session secret. Never commit production credentials or the `.env` file.
 
@@ -105,6 +106,19 @@ openssl rand -hex 32
 
 Store the generated value in SESSION_SECRET within the production
 .env file. Never commit or publicly share this value.
+
+### Secure Session Cookies
+
+Set SECURE_COOKIES=true in the production .env file.
+
+The application enables secure session cookies and configures
+Express to trust one reverse proxy when this setting is enabled.
+
+The reverse proxy must forward the X-Forwarded-Proto header,
+and the Express application port must not be directly accessible
+from the public internet.
+
+Keep SECURE_COOKIES=false for local HTTP development.
 
 Apply database migrations:
 

@@ -43,4 +43,28 @@ describe("Skeleton application", () => {
       code: "ER_PARSE_ERROR",
     });
   });
+
+  test("Local development does not trust reverse proxies", () => {
+    expect(app.get("trust proxy")).toBe(false);
+  });
+
+  test("Secure cookie configuration enables reverse proxy trust", () => {
+    const originalValue = process.env.SECURE_COOKIES;
+
+    try {
+      process.env.SECURE_COOKIES = "true";
+
+      jest.isolateModules(() => {
+        const secureApp = require("../app");
+
+        expect(secureApp.get("trust proxy")).toBe(1);
+      });
+    } finally {
+      if (originalValue === undefined) {
+        delete process.env.SECURE_COOKIES;
+      } else {
+        process.env.SECURE_COOKIES = originalValue;
+      }
+    }
+  });
 });

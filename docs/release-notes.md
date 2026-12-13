@@ -329,16 +329,17 @@ The following security improvements address GitHub issues
 [#118](https://github.com/PixelatedCodingAdventures/CIS-272/issues/118)
 and [#119](https://github.com/PixelatedCodingAdventures/CIS-272/issues/119).
 
-| Security Area          | Status             | Details                                                                                                                             |
-| ---------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Default administrator  | Partially resolved | Removed from migrations and moved to development-only seed data. Existing production administrator password rotation is pending.    |
-| Session secret         | Resolved           | Application requires a configured SESSION_SECRET and refuses to start without one.                                                  |
-| Session cookie         | Pending            | Secure production cookies require verification of the production HTTPS configuration.                                               |
-| Database configuration | Resolved           | Multiple SQL statements are disabled for the application connection pool and restricted to the dedicated migration connection pool. |
+| Security Area          | Status      | Details                                                                                                              |
+| ---------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Default administrator  | Resolved    | Moved to development-only seed data. Production administrator password rotated and previous sessions invalidated.    |
+| Session secret         | Resolved    | Requires a configured SESSION_SECRET. A unique production secret has been configured.                                |
+| Session cookie         | Implemented | Secure cookies enabled through SECURE_COOKIES. Local regression tests passed. Final production verification pending. |
+| Database configuration | Resolved    | Multiple SQL statements disabled in the application connection pool and restricted to the migration connection pool. |
 
-All implemented security improvements have been tested successfully
-against fresh and existing local databases. All 109 automated backend
-tests pass.
+All implemented security improvements have passed local testing.
+All 114 automated backend tests across 10 test suites pass.
+Final production verification will be performed before publishing
+version 1.0.0.
 
 ### Statement of Work – Unimplemented Functionality
 

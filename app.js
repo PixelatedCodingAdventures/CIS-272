@@ -15,6 +15,12 @@ if (!sessionSecret?.trim()) {
 
 const app = express();
 
+const secureCookies = process.env.SECURE_COOKIES === "true";
+
+if (secureCookies) {
+  app.set("trust proxy", 1);
+}
+
 // Allow requests from your React frontend
 app.use(
   cors({
@@ -52,7 +58,7 @@ app.use(
 
     cookie: {
       httpOnly: true,
-      secure: false, // true with HTTPS in production
+      secure: secureCookies, // true with HTTPS in production
       sameSite: "lax",
       maxAge: 1000 * 60 * 60 * 24,
     },

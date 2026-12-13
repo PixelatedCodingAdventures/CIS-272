@@ -32,6 +32,7 @@ services:
       DB_PASSWORD: testpassword
       DB_NAME: equipment_checkout
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
     depends_on:
       db:
         condition: service_healthy
@@ -49,6 +50,7 @@ services:
       DB_PASSWORD: testpassword
       DB_NAME: equipment_checkout
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET must be set}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
     depends_on:
       db:
         condition: service_healthy
