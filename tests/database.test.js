@@ -45,6 +45,19 @@ describe("Database schema and migrations", () => {
     );
   });
 
+  test("Migration 005 does not create a default administrator", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+
+    const sql = fs.readFileSync(
+      path.join(__dirname, "../migrations/005_add_admin_user.sql"),
+      "utf8",
+    );
+
+    expect(sql).not.toMatch(/INSERT\s+INTO\s+users/i);
+    expect(sql).not.toContain("admin@example.com");
+  });
+
   // Verify that loan due dates are stored as calendar dates.
   test("Loan due dates use the DATE column type", async () => {
     const [rows] = await pool.query("SHOW COLUMNS FROM loans LIKE 'due_date'");

@@ -8,6 +8,13 @@ INSERT INTO users (
 )
 VALUES
 (
+    'Admin',
+    'admin@example.com',
+    '$2b$12$Hy0DnWDXdfuzX/6R6ne6zeHhAXpUUcfRKcTTFvUUjzGn09lKB7.CS',
+    'department_lead',
+    TRUE
+),
+(
     'Staff',
     'staff@example.com',
     '$2b$12$Hy0DnWDXdfuzX/6R6ne6zeHhAXpUUcfRKcTTFvUUjzGn09lKB7.CS',

@@ -12,7 +12,7 @@ const pool = mysql.createPool({
   queueLimit: 0,
   // Return MySQL dates as strings to prevent automatic timezone conversion.
   dateStrings: true,
-  multipleStatements: true,
+  multipleStatements: false,
 });
 
 module.exports = pool;

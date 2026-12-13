@@ -38,7 +38,14 @@ async function seedDatabase() {
 
       console.log(`Executing seed file: ${file}`);
 
-      await connection.query(sql);
+      const statements = sql
+        .split(";")
+        .map((statement) => statement.trim())
+        .filter(Boolean);
+
+      for (const statement of statements) {
+        await connection.query(statement);
+      }
 
       console.log(`Completed: ${file}`);
     }
