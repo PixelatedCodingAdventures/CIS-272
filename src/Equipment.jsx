@@ -551,7 +551,7 @@ export default function Equipment() {
 
   const canManageEquipment = role === "lab_staff" || role === "department_lead";
 
-  const canDeleteEquipment = role === "department_lead";
+  const canDeleteEquipment = canManageEquipment;
 
   const canViewHistory = role === "lab_staff" || role === "department_lead";
 
