@@ -28,10 +28,13 @@ Developed for CIS 272 – Agile Software Development at Spokane Community Colleg
 
 ### Demo Accounts
 
-| Role      | Email   | Password |
-| --------- | ------- | -------- |
-| Borrower  | Pending | Pending  |
-| Lab Staff | Pending | Pending  |
+| Role      | Email                 | Password |
+| --------- | --------------------- | -------- |
+| Borrower  | borrower1@example.com | password |
+| Lab Staff | staff@example.com     | password |
+
+These accounts are provided for demonstration purposes only.
+Please use test data and avoid unnecessary changes to existing records.
 
 ## Features by Role
 
